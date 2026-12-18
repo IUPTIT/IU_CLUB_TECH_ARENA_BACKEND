@@ -17,6 +17,11 @@ export function signSessionToken({ contestantId, sessionId, role }) {
   });
 }
 
+/** Phiên của Ban Tổ chức, ngắn hơn phiên thí sinh. */
+export function signStaffToken({ staffId, role }) {
+  return jwt.sign({ typ: 'staff', role }, config.jwtSecret, { subject: String(staffId), expiresIn: '12h', issuer: ISSUER });
+}
+
 export function readToken(req, expectedType) {
   const header = req.get('authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;

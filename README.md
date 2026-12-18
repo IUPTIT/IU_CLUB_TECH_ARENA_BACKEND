@@ -27,6 +27,8 @@ npm test                  # test tự mở MongoDB trong bộ nhớ, không cầ
 | `POST /api/auth/session` | Đăng nhập hồ sơ đã có (cần `phoneToken`) |
 | `GET /api/me`, `PATCH /api/me` | Xem và sửa hồ sơ của mình (cần `sessionToken`) |
 | `POST /api/consent/confirm` | Phụ huynh xác nhận đồng ý bằng mã trong đường dẫn |
+| POST | `/api/auth/staff/login` | Ban Tổ chức đăng nhập bằng email và mật khẩu, trả `staffToken` (12 giờ) |
+| GET | `/api/staff/me` | Thông tin tài khoản Ban Tổ chức đang đăng nhập |
 
 Token gửi ở header `Authorization: Bearer <token>`. Lỗi trả về dạng `{ "error": { "code", "message", "details" } }`.
 
@@ -44,3 +46,8 @@ Token gửi ở header `Authorization: Bearer <token>`. Lỗi trả về dạng 
 4. Sau khi review, mở pull request `development` → `main`.
 
 Giao diện nằm ở kho [IU_CLUB_TECH_ARENA](https://github.com/IUPTIT/IU_CLUB_TECH_ARENA).
+
+
+## Tài khoản Ban Tổ chức
+
+`npm run create-staff -- <email> ["Tên hiển thị"]` tạo tài khoản hoặc đặt lại mật khẩu. Mật khẩu sinh ngẫu nhiên và chỉ in ra một lần; cơ sở dữ liệu chỉ lưu bản băm. Sai mật khẩu 5 lần thì tài khoản bị khóa 15 phút. Các API quản trị (duyệt bài, nhật ký, điều hành vòng thi) chưa có.

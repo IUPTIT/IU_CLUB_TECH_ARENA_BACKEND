@@ -7,6 +7,7 @@ import { errorHandler, notFound } from './lib/errors.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { contestantsRouter } from './modules/contestants/contestants.routes.js';
 import { schoolsRouter } from './modules/schools/schools.routes.js';
+import { staffRouter } from './modules/staff/staff.routes.js';
 
 export function createApp() {
   const app = express();
@@ -22,6 +23,7 @@ export function createApp() {
   app.use('/api', schoolsRouter);
   app.use('/api', authRouter);
   app.use('/api', contestantsRouter);
+  app.use('/api', staffRouter);
 
   app.use(notFound);
   app.use(errorHandler);
