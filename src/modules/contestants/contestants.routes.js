@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError } from '../../lib/errors.js';
 import { normalizePhone } from '../auth/otp.service.js';
-import { readToken } from '../auth/tokens.js';
+import { readToken, signStaffToken } from '../auth/tokens.js';
+import { Staff } from '../staff/staff.model.js';
+import { loginStaff, toPublicStaff } from '../staff/staff.service.js';
 import { COMPANIONS, Contestant } from './contestant.model.js';
 import { confirmConsent, loginWithPassword, registerContestant, resetPassword, toOwnProfile } from './contestants.service.js';
 
@@ -83,11 +85,26 @@ contestantsRouter.post('/contestants', async (req, res) => {
   res.status(201).json({ contestant: toOwnProfile(contestant), sessionToken });
 });
 
+/**
+ * Một cửa đăng nhập cho mọi người: tài khoản là số Zalo hoặc email, kèm mật khẩu.
+ * Vai do tài khoản quyết định: email của Ban Tổ chức trả phiên quản trị, còn lại trả phiên thí sinh.
+ */
 contestantsRouter.post('/auth/login', async (req, res) => {
-  const body = z.object({ phone: z.string().max(20), password: z.string().min(1, 'Bạn chưa nhập mật khẩu.').max(200) }).parse(req.body);
+  const body = z
+    .object({ account: z.string().trim().min(1, 'Bạn chưa nhập tài khoản.').max(200), password: z.string().min(1, 'Bạn chưa nhập mật khẩu.').max(200) })
+    .parse(req.body);
+  if (body.account.includes('@')) {
+    const email = body.account.toLowerCase();
+    if (await Staff.exists({ email })) {
+      const staff = await loginStaff(email, body.password);
+      return res.json({ role: 'admin', staff: toPublicStaff(staff), staffToken: signStaffToken({ staffId: staff.id, role: staff.role }) });
+    }
+    const { contestant, sessionToken } = await loginWithPassword({ email }, body.password);
+    return res.json({ role: 'contestant', contestant: toOwnProfile(contestant), sessionToken });
+  }
   // Số sai định dạng cũng đi qua bước so mật khẩu để phản hồi giống hệt trường hợp số chưa đăng ký.
-  const { contestant, sessionToken } = await loginWithPassword(normalizePhone(body.phone) ?? '', body.password);
-  res.json({ contestant: toOwnProfile(contestant), sessionToken });
+  const { contestant, sessionToken } = await loginWithPassword({ phone: normalizePhone(body.account) ?? '' }, body.password);
+  res.json({ role: 'contestant', contestant: toOwnProfile(contestant), sessionToken });
 });
 
 contestantsRouter.post('/auth/password/reset', async (req, res) => {

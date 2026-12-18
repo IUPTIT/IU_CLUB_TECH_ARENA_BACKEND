@@ -24,7 +24,7 @@ npm test                  # test tự mở MongoDB trong bộ nhớ, không cầ
 | `POST /api/auth/otp/request` | Gửi mã OTP tới số Zalo |
 | `POST /api/auth/otp/verify` | Nhập mã, nhận `phoneToken` (30 phút) |
 | `POST /api/contestants` | Đăng ký hồ sơ (cần `phoneToken`) |
-| `POST /api/auth/login` | Thí sinh đăng nhập bằng số Zalo và mật khẩu (sai 5 lần khóa 15 phút) |
+| `POST /api/auth/login` | Đăng nhập chung: `account` là số Zalo hoặc email, kèm `password`. Trả `role` là `contestant` (kèm `sessionToken`) hoặc `admin` (kèm `staffToken`). Sai 5 lần khóa 15 phút |
 | `POST /api/auth/password/reset` | Quên mật khẩu: kèm vé số điện thoại, đặt mật khẩu mới và mở phiên |
 | `GET /api/me`, `PATCH /api/me` | Xem và sửa hồ sơ của mình (cần `sessionToken`) |
 | `POST /api/consent/confirm` | Phụ huynh xác nhận đồng ý bằng mã trong đường dẫn |

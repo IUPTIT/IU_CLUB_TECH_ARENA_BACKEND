@@ -7,6 +7,7 @@ import { signPhoneToken } from '../src/modules/auth/tokens.js';
 import { Contestant } from '../src/modules/contestants/contestant.model.js';
 import { ageOn, registerContestant, runConsentJobs } from '../src/modules/contestants/contestants.service.js';
 import { seedSchools } from '../src/modules/schools/schools.service.js';
+import { upsertStaff } from '../src/modules/staff/staff.service.js';
 import { clearDb, startDb, stopDb } from './helpers.js';
 
 const app = createApp();
@@ -146,7 +147,7 @@ test('hồ sơ chờ đồng ý: nhắc sau 144 giờ, xóa sau 168 giờ; hồ 
 
 test('đăng nhập ở máy khác làm phiên cũ hết hiệu lực', async () => {
   const first = await register(PHONE, form());
-  const second = await request(app).post('/api/auth/login').send({ phone: PHONE, password: PASSWORD });
+  const second = await request(app).post('/api/auth/login').send({ account: PHONE, password: PASSWORD });
   assert.equal(second.status, 200);
   const old = await request(app).get('/api/me').set('authorization', `Bearer ${first.body.sessionToken}`);
   assert.equal(old.body.error.code, 'SESSION_REPLACED');
@@ -155,7 +156,7 @@ test('đăng nhập ở máy khác làm phiên cũ hết hiệu lực', async ()
 });
 
 test('số chưa đăng ký không đăng nhập được', async () => {
-  const res = await request(app).post('/api/auth/login').send({ phone: PHONE, password: PASSWORD });
+  const res = await request(app).post('/api/auth/login').send({ account: PHONE, password: PASSWORD });
   assert.equal(res.status, 401);
   assert.equal(res.body.error.code, 'BAD_CREDENTIALS');
 });
@@ -163,12 +164,29 @@ test('số chưa đăng ký không đăng nhập được', async () => {
 test('sai mật khẩu trả cùng lỗi với số chưa đăng ký, và hồ sơ không lộ bản băm', async () => {
   const reg = await register(PHONE, form());
   assert.equal(reg.text.includes('passwordHash'), false);
-  const wrong = await request(app).post('/api/auth/login').send({ phone: PHONE, password: 'sai-mat-khau' });
-  const missing = await request(app).post('/api/auth/login').send({ phone: '0987654321', password: PASSWORD });
+  const wrong = await request(app).post('/api/auth/login').send({ account: PHONE, password: 'sai-mat-khau' });
+  const missing = await request(app).post('/api/auth/login').send({ account: '0987654321', password: PASSWORD });
   assert.equal(wrong.status, 401);
   assert.deepEqual(wrong.body, missing.body);
   const stored = await Contestant.findOne({ phone: PHONE }).lean();
   assert.equal(JSON.stringify(stored).includes(PASSWORD), false);
+});
+
+test('đăng nhập bằng email cũng được; email của Ban Tổ chức thì nhận phiên quản trị', async () => {
+  await register(PHONE, form());
+  const byEmail = await request(app).post('/api/auth/login').send({ account: 'QUAN@example.edu.vn', password: PASSWORD });
+  assert.equal(byEmail.status, 200);
+  assert.equal(byEmail.body.role, 'contestant');
+  assert.equal(byEmail.body.contestant.phone, PHONE);
+
+  await upsertStaff({ email: 'btc@example.com', name: 'Ban Tổ chức', password: 'mat-khau-btc-123' });
+  const staff = await request(app).post('/api/auth/login').send({ account: 'btc@example.com', password: 'mat-khau-btc-123' });
+  assert.equal(staff.body.role, 'admin');
+  assert.ok(staff.body.staffToken);
+  const me = await request(app).get('/api/staff/me').set('authorization', `Bearer ${staff.body.staffToken}`);
+  assert.equal(me.status, 200);
+  const cross = await request(app).get('/api/staff/me').set('authorization', `Bearer ${byEmail.body.sessionToken}`);
+  assert.equal(cross.status, 401, 'phiên thí sinh không vào được phần quản trị');
 });
 
 test('đăng ký thiếu mật khẩu hoặc mật khẩu ngắn bị từ chối', async () => {
@@ -182,23 +200,23 @@ test('đăng ký thiếu mật khẩu hoặc mật khẩu ngắn bị từ chố
 
 test('sai mật khẩu 5 lần thì khóa đăng nhập', async () => {
   await register(PHONE, form());
-  for (let i = 0; i < 5; i++) await request(app).post('/api/auth/login').send({ phone: PHONE, password: 'sai' });
-  const locked = await request(app).post('/api/auth/login').send({ phone: PHONE, password: PASSWORD });
+  for (let i = 0; i < 5; i++) await request(app).post('/api/auth/login').send({ account: PHONE, password: 'sai' });
+  const locked = await request(app).post('/api/auth/login').send({ account: PHONE, password: PASSWORD });
   assert.equal(locked.status, 429);
   assert.equal(locked.body.error.code, 'LOGIN_LOCKED');
 });
 
 test('quên mật khẩu: xác thực số Zalo rồi đặt mật khẩu mới, mật khẩu cũ hết dùng được và khóa được gỡ', async () => {
   await register(PHONE, form());
-  for (let i = 0; i < 5; i++) await request(app).post('/api/auth/login').send({ phone: PHONE, password: 'sai' });
+  for (let i = 0; i < 5; i++) await request(app).post('/api/auth/login').send({ account: PHONE, password: 'sai' });
   const reset = await request(app)
     .post('/api/auth/password/reset')
     .set('authorization', `Bearer ${signPhoneToken(PHONE)}`)
     .send({ password: 'mat-khau-moi-789' });
   assert.equal(reset.status, 200);
   assert.ok(reset.body.sessionToken);
-  assert.equal((await request(app).post('/api/auth/login').send({ phone: PHONE, password: PASSWORD })).status, 401);
-  assert.equal((await request(app).post('/api/auth/login').send({ phone: PHONE, password: 'mat-khau-moi-789' })).status, 200);
+  assert.equal((await request(app).post('/api/auth/login').send({ account: PHONE, password: PASSWORD })).status, 401);
+  assert.equal((await request(app).post('/api/auth/login').send({ account: PHONE, password: 'mat-khau-moi-789' })).status, 200);
 });
 
 test('đặt lại mật khẩu cần vé số điện thoại và số đó phải có hồ sơ', async () => {

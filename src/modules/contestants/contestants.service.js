@@ -135,9 +135,9 @@ export async function registerContestant(phone, input, now = new Date()) {
   return { contestant, sessionToken: await openSession(contestant) };
 }
 
-/** Sai số và sai mật khẩu trả cùng một câu, để không lộ số nào đã đăng ký. */
-export async function loginWithPassword(phone, password, now = new Date()) {
-  const contestant = await Contestant.findOne({ phone });
+/** Tìm theo { phone } hoặc { email }. Sai tài khoản và sai mật khẩu trả cùng một câu, để không lộ tài khoản nào đã đăng ký. */
+export async function loginWithPassword(who, password, now = new Date()) {
+  const contestant = await Contestant.findOne(who);
   if (contestant?.lockedUntil && contestant.lockedUntil > now) {
     const retryIn = Math.ceil((contestant.lockedUntil - now) / 1000);
     throw new HttpError(429, 'LOGIN_LOCKED', 'Nhập sai quá nhiều lần. Bạn thử lại sau ít phút hoặc đặt lại mật khẩu.', { retryIn });
@@ -147,7 +147,7 @@ export async function loginWithPassword(phone, password, now = new Date()) {
       noteFailedLogin(contestant, now);
       await contestant.save();
     }
-    throw new HttpError(401, 'BAD_CREDENTIALS', 'Số Zalo hoặc mật khẩu chưa đúng.');
+    throw new HttpError(401, 'BAD_CREDENTIALS', 'Tài khoản hoặc mật khẩu chưa đúng.');
   }
   contestant.failedLogins = 0;
   contestant.lockedUntil = null;

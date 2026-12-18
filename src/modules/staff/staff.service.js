@@ -18,7 +18,7 @@ export async function upsertStaff({ email, name, password, minLength = STAFF_RUL
   );
 }
 
-const badCredentials = () => new HttpError(401, 'BAD_CREDENTIALS', 'Email hoặc mật khẩu chưa đúng.');
+const badCredentials = () => new HttpError(401, 'BAD_CREDENTIALS', 'Tài khoản hoặc mật khẩu chưa đúng.');
 
 /** Sai email và sai mật khẩu trả cùng một câu, để không lộ email nào có tài khoản. */
 export async function loginStaff(email, password, now = new Date()) {
