@@ -7,9 +7,9 @@ export const STAFF_RULES = { minPasswordLength: 10, ...LOGIN_RULES };
 export const toPublicStaff = (staff) => ({ email: staff.email, name: staff.name, role: staff.role });
 
 /** Tạo tài khoản mới, hoặc đặt lại mật khẩu nếu email đã có. */
-export async function upsertStaff({ email, name, password }) {
-  if (typeof password !== 'string' || password.length < STAFF_RULES.minPasswordLength) {
-    throw new HttpError(400, 'PASSWORD_TOO_SHORT', `Mật khẩu cần ít nhất ${STAFF_RULES.minPasswordLength} ký tự.`);
+export async function upsertStaff({ email, name, password, minLength = STAFF_RULES.minPasswordLength }) {
+  if (typeof password !== 'string' || password.length < minLength) {
+    throw new HttpError(400, 'PASSWORD_TOO_SHORT', `Mật khẩu cần ít nhất ${minLength} ký tự.`);
   }
   return Staff.findOneAndUpdate(
     { email: email.trim().toLowerCase() },
