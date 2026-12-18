@@ -95,7 +95,7 @@ export async function checkSet(roundNo, mode, now = new Date()) {
     }
     for (const track of ['UDU', 'AIOT']) {
       const have = problems.filter((p) => p.track === track).length;
-      if (have !== 5) issues.push(`Cần 5 bài nhánh ${track}, đang có ${have}.`);
+      if (have !== 5) issues.push(`Cần 5 bài nhánh ${track === 'AIOT' ? 'AIoT' : track}, đang có ${have}.`);
     }
     const deadline = new Date(round.startsAt.getTime() - VERIFY_HOURS_BEFORE * 60 * 60 * 1000);
     const unverified = problems.filter((p) => !p.verifiedAt);

@@ -11,7 +11,8 @@
     "start": "node src/server.js",
     "test": "node --env-file=test/test.env --test --test-concurrency=1 \"test/**/*.test.js\"",
     "seed": "node src/seed.js",
-    "create-staff": "node src/scripts/create-staff.js"
+    "create-staff": "node src/scripts/create-staff.js",
+    "sandbox": "node src/scripts/sandbox.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
