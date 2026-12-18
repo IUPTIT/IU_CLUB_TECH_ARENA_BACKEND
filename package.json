@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "test": "node --env-file=test/test.env --test --test-concurrency=1 \"test/**/*.test.js\"",
     "seed": "node src/seed.js"
   },
   "dependencies": {
