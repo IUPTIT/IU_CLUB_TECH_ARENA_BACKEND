@@ -1,19 +1,37 @@
 import { HttpError } from '../../lib/errors.js';
 import { LOGIN_RULES, hashPassword, noteFailedLogin, verifyPassword } from '../../lib/password.js';
-import { Staff } from './staff.model.js';
+import { STAFF_ROLES, Staff, normalizeRole } from './staff.model.js';
 
-export const STAFF_RULES = { minPasswordLength: 10, ...LOGIN_RULES };
+// Tối đa 4 tài khoản Quản trị Đề được xem đề trước giờ thi (tài liệu bàn giao 02, FN-37).
+export const STAFF_RULES = { minPasswordLength: 10, maxProblemAdmins: 4, ...LOGIN_RULES };
 
-export const toPublicStaff = (staff) => ({ email: staff.email, name: staff.name, role: staff.role });
+export const toPublicStaff = (staff) => ({ email: staff.email, name: staff.name, role: normalizeRole(staff.role) });
 
 /** Tạo tài khoản mới, hoặc đặt lại mật khẩu nếu email đã có. */
-export async function upsertStaff({ email, name, password, minLength = STAFF_RULES.minPasswordLength }) {
+export async function upsertStaff({ email, name, password, role, minLength = STAFF_RULES.minPasswordLength }) {
+  if (role !== undefined && !STAFF_ROLES.includes(role)) {
+    throw new HttpError(400, 'BAD_ROLE', `Vai phải là một trong: ${STAFF_ROLES.join(', ')}.`);
+  }
   if (typeof password !== 'string' || password.length < minLength) {
     throw new HttpError(400, 'PASSWORD_TOO_SHORT', `Mật khẩu cần ít nhất ${minLength} ký tự.`);
   }
+  const key = email.trim().toLowerCase();
+  if (role === 'problem_admin') {
+    const others = await Staff.countDocuments({ role: 'problem_admin', email: { $ne: key } });
+    if (others >= STAFF_RULES.maxProblemAdmins) {
+      throw new HttpError(
+        409,
+        'TOO_MANY_PROBLEM_ADMINS',
+        `Chỉ được có tối đa ${STAFF_RULES.maxProblemAdmins} tài khoản Quản trị Đề.`,
+      );
+    }
+  }
   return Staff.findOneAndUpdate(
-    { email: email.trim().toLowerCase() },
-    { $set: { name, ...(await hashPassword(password)), failedLogins: 0, lockedUntil: null }, $setOnInsert: { role: 'admin' } },
+    { email: key },
+    {
+      $set: { name, ...(await hashPassword(password)), failedLogins: 0, lockedUntil: null, ...(role ? { role } : {}) },
+      ...(role ? {} : { $setOnInsert: { role: 'sys_admin' } }),
+    },
     { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
 }

@@ -30,6 +30,15 @@ npm test                  # test tự mở MongoDB trong bộ nhớ, không cầ
 | `POST /api/consent/confirm` | Phụ huynh xác nhận đồng ý bằng mã trong đường dẫn |
 | `POST /api/auth/staff/login` | Ban Tổ chức đăng nhập bằng email và mật khẩu, trả `staffToken` (12 giờ) |
 | `GET /api/staff/me` | Thông tin tài khoản Ban Tổ chức đang đăng nhập |
+| `GET /api/rounds` | Lịch, trạng thái ba đêm thi và giờ máy chủ (ai cũng đọc được) |
+| `GET /api/rounds/:roundNo/problems?mode=CONTEST\|LAB` | Đề cho thí sinh; trước giờ thi trả 403 `ARENA_LOCKED` |
+| `GET /api/admin/overview` | Số đếm tổng quan (mọi vai nội bộ) |
+| `GET /api/admin/contestants` | Danh sách thí sinh kèm thông tin liên hệ (Điều phối) |
+| `POST /api/admin/contestants/:code/consent` | Duyệt hoặc từ chối phiếu phụ huynh (Điều phối) |
+| `GET /api/admin/schools/pending`, `POST /api/admin/schools/merge` | Gộp trường tự nhập vào trường chuẩn (Điều phối) |
+| `POST /api/admin/arena/:roundNo/control` | Bù giờ, khóa/mở cổng, chuyển đề dự phòng, đổi lịch (Quản trị Hệ thống) |
+| `GET/PUT /api/admin/problems`, `POST .../:id/verify`, `DELETE .../:id` | Ngân hàng đề (Quản trị Đề) |
+| `GET /api/admin/audit-logs` | Nhật ký chỉ ghi thêm (Quản trị Hệ thống) |
 
 Token gửi ở header `Authorization: Bearer <token>`. Lỗi trả về dạng `{ "error": { "code", "message", "details" } }`.
 
@@ -51,4 +60,6 @@ Giao diện nằm ở kho [IU_CLUB_TECH_ARENA](https://github.com/IUPTIT/IU_CLUB
 
 ## Tài khoản Ban Tổ chức
 
-`npm run create-staff -- <email> ["Tên hiển thị"]` tạo tài khoản hoặc đặt lại mật khẩu. Mật khẩu sinh ngẫu nhiên và chỉ in ra một lần; cơ sở dữ liệu chỉ lưu bản băm. Sai mật khẩu 5 lần thì tài khoản bị khóa 15 phút. Các API quản trị (duyệt bài, nhật ký, điều hành vòng thi) chưa có.
+`npm run create-staff -- <email> ["Tên hiển thị"] [vai]` tạo tài khoản hoặc đặt lại mật khẩu. Vai là `judge`, `coordinator`, `problem_admin` hoặc `sys_admin` (mặc định `sys_admin`; tối đa 4 tài khoản `problem_admin`). Mật khẩu sinh ngẫu nhiên và chỉ in ra một lần; cơ sở dữ liệu chỉ lưu bản băm. Sai mật khẩu 5 lần thì tài khoản bị khóa 15 phút.
+
+Mọi thao tác quản trị đều bắt buộc gửi `reason` và được ghi vào nhật ký. Chưa có: chấm lại, cộng 6 điểm Điều 4, duyệt minh chứng, bảng xếp hạng, khiếu nại, chứng nhận (cần hệ thống chấm bài).

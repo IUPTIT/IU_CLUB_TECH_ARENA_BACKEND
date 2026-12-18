@@ -25,7 +25,10 @@ const contestantSchema = new mongoose.Schema(
     guardian: { name: { type: String, default: '' }, phone: { type: String, default: '' } },
     // Dưới 16 tuổi: phải có đồng ý của phụ huynh mới được thi.
     consent: {
-      status: { type: String, enum: ['not_required', 'pending', 'confirmed'], required: true },
+      status: { type: String, enum: ['not_required', 'pending', 'confirmed', 'rejected'], required: true },
+      // Ban Tổ chức từ chối phiếu: ghi lý do; hồ sơ vẫn bị xóa đúng hạn 7 ngày nếu không nộp lại.
+      rejectionReason: { type: String, default: '' },
+      reviewedBy: { type: String, default: '' },
       tokenHash: { type: String, default: null, index: true },
       purgeAt: { type: Date, default: null },
       reminderAt: { type: Date, default: null },
