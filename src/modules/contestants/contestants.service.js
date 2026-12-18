@@ -1,0 +1,170 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { HttpError } from '../../lib/errors.js';
+import { sendNotice } from '../auth/otp.sender.js';
+import { signSessionToken } from '../auth/tokens.js';
+import { School } from '../schools/school.model.js';
+import { Contestant, Counter } from './contestant.model.js';
+
+const HOUR = 60 * 60 * 1000;
+export const CONSENT_RULES = { purgeAfterHours: 168, remindAfterHours: 144 };
+
+const VN_OFFSET_MS = 7 * HOUR;
+
+/** Tuổi tròn tính theo ngày ở Việt Nam. */
+export function ageOn(birthDate, now) {
+  const today = new Date(now.getTime() + VN_OFFSET_MS);
+  let age = today.getUTCFullYear() - birthDate.getUTCFullYear();
+  const beforeBirthday =
+    today.getUTCMonth() < birthDate.getUTCMonth() ||
+    (today.getUTCMonth() === birthDate.getUTCMonth() && today.getUTCDate() < birthDate.getUTCDate());
+  if (beforeBirthday) age -= 1;
+  return age;
+}
+
+const hashToken = (token) => createHash('sha256').update(token).digest('hex');
+
+async function nextCode() {
+  const counter = await Counter.findByIdAndUpdate(
+    'contestant',
+    { $inc: { seq: 1 } },
+    { upsert: true, returnDocument: 'after' },
+  );
+  return `RTA-2027-${String(counter.seq).padStart(4, '0')}`;
+}
+
+/** Hồ sơ trả cho chính chủ. Không dùng hàm này cho dữ liệu công khai. */
+export function toOwnProfile(c) {
+  return {
+    code: c.code,
+    role: c.role,
+    fullName: c.fullName,
+    nickname: c.nickname,
+    birthDate: c.birthDate.toISOString().slice(0, 10),
+    email: c.email,
+    phone: c.phone,
+    province: c.province,
+    school: { id: c.school.code, name: c.school.name, status: c.school.status },
+    grade: c.grade,
+    className: c.className,
+    companion: c.companion,
+    guardian: c.consent.status === 'not_required' ? null : { name: c.guardian.name, phone: c.guardian.phone },
+    consentStatus: c.consent.status,
+    consentDeadline: c.consent.status === 'pending' ? c.consent.purgeAt : null,
+    representativeRequired: c.representativeRequired,
+    canCompete: c.consent.status !== 'pending',
+  };
+}
+
+async function openSession(contestant) {
+  contestant.sessionId = randomUUID();
+  await contestant.save();
+  return signSessionToken({ contestantId: contestant._id, sessionId: contestant.sessionId, role: contestant.role });
+}
+
+export async function registerContestant(phone, input, now = new Date()) {
+  const age = ageOn(input.birthDate, now);
+  if (age < 10 || age > 25) {
+    throw new HttpError(400, 'BIRTHDATE_INVALID', 'Ngày sinh chưa đúng. Cuộc thi dành cho học sinh lớp 10–12.');
+  }
+  const needsConsent = age < 16;
+  if (needsConsent && !(input.guardianName && input.guardianPhone)) {
+    throw new HttpError(400, 'GUARDIAN_REQUIRED', 'Bạn dưới 16 tuổi nên cần họ tên và số điện thoại của phụ huynh.');
+  }
+  if (needsConsent && input.guardianPhone === phone) {
+    throw new HttpError(400, 'GUARDIAN_PHONE_SAME', 'Số của phụ huynh phải khác số Zalo của bạn.');
+  }
+
+  let school;
+  if (input.schoolId) {
+    const found = await School.findOne({ code: input.schoolId }).lean();
+    if (!found) throw new HttpError(400, 'SCHOOL_UNKNOWN', 'Không tìm thấy trường này trong danh mục.');
+    school = { code: found.code, name: found.name, status: 'listed' };
+  } else {
+    school = { code: null, name: input.customSchoolName, status: 'pending' };
+  }
+
+  if (await Contestant.exists({ phone })) {
+    throw new HttpError(409, 'PHONE_TAKEN', 'Số Zalo này đã đăng ký. Bạn đăng nhập bằng số này.');
+  }
+  if (await Contestant.exists({ email: input.email })) {
+    throw new HttpError(409, 'EMAIL_TAKEN', 'Email này đã được dùng cho một hồ sơ khác.');
+  }
+
+  const consentToken = needsConsent ? randomBytes(24).toString('base64url') : null;
+  let contestant;
+  try {
+    contestant = await Contestant.create({
+      code: await nextCode(),
+      fullName: input.fullName,
+      nickname: input.nickname ?? '',
+      birthDate: input.birthDate,
+      email: input.email,
+      phone,
+      province: input.province,
+      school,
+      grade: input.grade,
+      className: input.className,
+      companion: input.companion,
+      acceptedTermsAt: now,
+      guardian: needsConsent ? { name: input.guardianName, phone: input.guardianPhone } : {},
+      consent: needsConsent
+        ? {
+            status: 'pending',
+            tokenHash: hashToken(consentToken),
+            purgeAt: new Date(now.getTime() + CONSENT_RULES.purgeAfterHours * HOUR),
+            reminderAt: new Date(now.getTime() + CONSENT_RULES.remindAfterHours * HOUR),
+          }
+        : { status: 'not_required' },
+      representativeRequired: age >= 16 && age < 18,
+    });
+  } catch (err) {
+    // Hai yêu cầu đăng ký cùng lúc: chỉ mục duy nhất của MongoDB chặn bản thứ hai.
+    if (err?.code === 11000) {
+      const field = Object.keys(err.keyPattern ?? {})[0];
+      if (field === 'email') throw new HttpError(409, 'EMAIL_TAKEN', 'Email này đã được dùng cho một hồ sơ khác.');
+      throw new HttpError(409, 'PHONE_TAKEN', 'Số Zalo này đã đăng ký. Bạn đăng nhập bằng số này.');
+    }
+    throw err;
+  }
+
+  if (needsConsent) {
+    await sendNotice({ kind: 'guardian_consent', phone: input.guardianPhone, contestant: contestant.fullName, token: consentToken });
+  }
+  return { contestant, sessionToken: await openSession(contestant) };
+}
+
+export async function loginByPhone(phone) {
+  const contestant = await Contestant.findOne({ phone });
+  if (!contestant) throw new HttpError(404, 'NOT_REGISTERED', 'Số này chưa có hồ sơ. Bạn đăng ký trước.');
+  return { contestant, sessionToken: await openSession(contestant) };
+}
+
+export async function confirmConsent(token, now = new Date()) {
+  const contestant = await Contestant.findOne({ 'consent.tokenHash': hashToken(token), 'consent.status': 'pending' });
+  if (!contestant) {
+    throw new HttpError(404, 'CONSENT_NOT_FOUND', 'Đường dẫn xác nhận không còn hiệu lực.');
+  }
+  contestant.consent.status = 'confirmed';
+  contestant.consent.confirmedAt = now;
+  contestant.consent.tokenHash = null;
+  contestant.consent.purgeAt = null;
+  await contestant.save();
+  return contestant;
+}
+
+/** Chạy định kỳ: nhắc ở ngày thứ 6, xóa hồ sơ chờ đồng ý quá 7 ngày. */
+export async function runConsentJobs(now = new Date()) {
+  const purged = await Contestant.deleteMany({ 'consent.status': 'pending', 'consent.purgeAt': { $lte: now } });
+
+  const due = await Contestant.find({
+    'consent.status': 'pending',
+    'consent.reminderAt': { $lte: now },
+    'consent.reminderSentAt': null,
+  });
+  for (const c of due) {
+    await sendNotice({ kind: 'consent_reminder', email: c.email, contestant: c.fullName, deadline: c.consent.purgeAt });
+    c.consent.reminderSentAt = now;
+    await c.save();
+  }
+  return { purged: purged.deletedCount, reminded: due.length };
+}
