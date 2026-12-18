@@ -10,7 +10,8 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "node --env-file=test/test.env --test --test-concurrency=1 \"test/**/*.test.js\"",
-    "seed": "node src/seed.js"
+    "seed": "node src/seed.js",
+    "create-staff": "node src/scripts/create-staff.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
