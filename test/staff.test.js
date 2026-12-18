@@ -21,7 +21,7 @@ beforeEach(async () => {
 test('đăng nhập đúng thì nhận phiên Ban Tổ chức và đọc được thông tin của mình', async () => {
   const res = await login({ email: 'BTC@Example.com', password: PASSWORD });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.staff, { email: EMAIL, name: 'Ban Tổ chức', role: 'admin' });
+  assert.deepEqual(res.body.staff, { email: EMAIL, name: 'Ban Tổ chức', role: 'sys_admin' });
   assert.equal(res.text.includes('passwordHash'), false);
 
   const me = await request(app).get('/api/staff/me').set('authorization', `Bearer ${res.body.staffToken}`);

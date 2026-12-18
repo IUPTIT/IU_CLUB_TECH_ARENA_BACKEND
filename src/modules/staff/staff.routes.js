@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError } from '../../lib/errors.js';
 import { readToken, signStaffToken } from '../auth/tokens.js';
-import { Staff } from './staff.model.js';
+import { Staff, normalizeRole } from './staff.model.js';
 import { loginStaff, toPublicStaff } from './staff.service.js';
 
 const loginBody = z.object({
@@ -16,15 +16,26 @@ export async function requireStaff(req, _res, next) {
   const staff = await Staff.findById(payload.sub);
   if (!staff) throw new HttpError(401, 'UNAUTHENTICATED', 'Phiên đã hết hạn. Bạn đăng nhập lại.');
   req.staff = staff;
+  req.staffRole = normalizeRole(staff.role);
   next();
 }
+
+/** Chỉ cho các vai được nêu; Quản trị Hệ thống (sys_admin) luôn được qua. Đặt sau requireStaff. */
+export const requireRole =
+  (...roles) =>
+  (req, _res, next) => {
+    if (req.staffRole !== 'sys_admin' && !roles.includes(req.staffRole)) {
+      throw new HttpError(403, 'FORBIDDEN', 'Vai của bạn không có quyền làm việc này.');
+    }
+    next();
+  };
 
 export const staffRouter = Router();
 
 staffRouter.post('/auth/staff/login', async (req, res) => {
   const body = loginBody.parse(req.body);
   const staff = await loginStaff(body.email, body.password);
-  res.json({ staff: toPublicStaff(staff), staffToken: signStaffToken({ staffId: staff.id, role: staff.role }) });
+  res.json({ staff: toPublicStaff(staff), staffToken: signStaffToken({ staffId: staff.id, role: normalizeRole(staff.role) }) });
 });
 
 staffRouter.get('/staff/me', requireStaff, (req, res) => {

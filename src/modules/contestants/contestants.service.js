@@ -50,9 +50,10 @@ export function toOwnProfile(c) {
     companion: c.companion,
     guardian: c.consent.status === 'not_required' ? null : { name: c.guardian.name, phone: c.guardian.phone },
     consentStatus: c.consent.status,
-    consentDeadline: c.consent.status === 'pending' ? c.consent.purgeAt : null,
+    consentDeadline: ['pending', 'rejected'].includes(c.consent.status) ? c.consent.purgeAt : null,
+    consentRejectionReason: c.consent.status === 'rejected' ? c.consent.rejectionReason : null,
     representativeRequired: c.representativeRequired,
-    canCompete: c.consent.status !== 'pending',
+    canCompete: ['not_required', 'confirmed'].includes(c.consent.status),
   };
 }
 
@@ -177,7 +178,10 @@ export async function confirmConsent(token, now = new Date()) {
 
 /** Chạy định kỳ: nhắc ở ngày thứ 6, xóa hồ sơ chờ đồng ý quá 7 ngày. */
 export async function runConsentJobs(now = new Date()) {
-  const purged = await Contestant.deleteMany({ 'consent.status': 'pending', 'consent.purgeAt': { $lte: now } });
+  const purged = await Contestant.deleteMany({
+    'consent.status': { $in: ['pending', 'rejected'] },
+    'consent.purgeAt': { $lte: now },
+  });
 
   const due = await Contestant.find({
     'consent.status': 'pending',
