@@ -35,6 +35,10 @@ const contestantSchema = new mongoose.Schema(
     // Từ 16 đến dưới 18 tuổi: người đại diện xác nhận trước khi công khai hình ảnh hoặc nhận thưởng.
     representativeRequired: { type: Boolean, default: false },
     sessionId: { type: String, default: null },
+    passwordHash: { type: String, default: null },
+    passwordSalt: { type: String, default: null },
+    failedLogins: { type: Number, default: 0 },
+    lockedUntil: { type: Date, default: null },
   },
   { timestamps: true },
 );
