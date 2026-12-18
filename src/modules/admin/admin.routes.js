@@ -24,7 +24,9 @@ import { School, foldVietnamese } from '../schools/school.model.js';
 import { requireRole, requireStaff } from '../staff/staff.routes.js';
 import { AUDIT_ACTIONS, AuditLog, writeAudit } from './audit.model.js';
 
-const reason = z.string().trim().min(5, 'Bạn ghi lý do, ít nhất 5 ký tự.').max(500);
+// Thể lệ: thao tác quản trị nào cũng phải ghi lý do, ít nhất 20 ký tự.
+export const MIN_REASON = 20;
+const reason = z.string().trim().min(MIN_REASON, `Bạn ghi lý do, ít nhất ${MIN_REASON} ký tự.`).max(500);
 const roundNo = z.coerce.number().int().min(1).max(3);
 const page = z.coerce.number().int().min(1).max(10000).default(1);
 const PAGE_SIZE = 50;

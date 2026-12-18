@@ -57,7 +57,7 @@ const problem = (over = {}) => ({
   points: 6,
   interactionType: 'CODE',
   codyProblemId: 'R1_Z01',
-  reason: 'Soạn đề vòng 1',
+  reason: 'Soạn đề vòng 1 (ghi chú kiểm thử)',
   ...over,
 });
 
@@ -94,7 +94,7 @@ test('mỗi vai chỉ vào được phần của mình; thí sinh và khách b�
   assert.equal((await as('coordinator').get('/api/admin/problems?roundNo=1&mode=CONTEST')).status, 403);
   assert.equal((await as('problem_admin').get('/api/admin/problems?roundNo=1&mode=CONTEST')).status, 200);
   assert.equal((await as('coordinator').get('/api/admin/audit-logs')).status, 403);
-  assert.equal((await as('problem_admin').post('/api/admin/arena/1/control', { action: 'LOCK_GATE', reason: 'thử quyền' })).status, 403);
+  assert.equal((await as('problem_admin').post('/api/admin/arena/1/control', { action: 'LOCK_GATE', reason: 'thử quyền (ghi chú kiểm thử)' })).status, 403);
   assert.equal((await as('judge').get('/api/admin/overview')).status, 200);
   assert.equal((await request(app).get('/api/admin/overview')).status, 401);
 
@@ -131,7 +131,7 @@ test('duyệt phiếu phụ huynh: phải có lý do, thí sinh vào thi đượ
   const url = `/api/admin/contestants/${contestant.code}/consent`;
 
   assert.equal((await as('coordinator').post(url, { action: 'APPROVE' })).status, 400);
-  const ok = await as('coordinator').post(url, { action: 'APPROVE', reason: 'Phiếu hợp lệ, đã gọi xác nhận' });
+  const ok = await as('coordinator').post(url, { action: 'APPROVE', reason: 'Phiếu hợp lệ, đã gọi xác nhận (ghi chú kiểm thử)' });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.contestant.consentStatus, 'confirmed');
 
@@ -140,17 +140,17 @@ test('duyệt phiếu phụ huynh: phải có lý do, thí sinh vào thi đượ
   const log = await AuditLog.findOne({ action: 'APPROVE_CONSENT' }).lean();
   assert.equal(log.actorEmail, 'coordinator@example.com');
   assert.equal(log.targetId, contestant.code);
-  assert.equal((await as('coordinator').post(url, { action: 'APPROVE', reason: 'duyệt lần nữa' })).status, 409);
+  assert.equal((await as('coordinator').post(url, { action: 'APPROVE', reason: 'duyệt lần nữa (ghi chú kiểm thử)' })).status, 409);
 });
 
 test('từ chối phiếu: thí sinh chưa được thi, thấy lý do, hồ sơ vẫn bị xóa đúng hạn 7 ngày', async () => {
   const { contestant, sessionToken } = await register('0922222222', { birthDate: yearsAgo(14), guardianName: 'Lê Văn Bố', guardianPhone: '0933333333' });
-  const res = await as('coordinator').post(`/api/admin/contestants/${contestant.code}/consent`, { action: 'REJECT', reason: 'Ảnh phiếu bị mờ' });
+  const res = await as('coordinator').post(`/api/admin/contestants/${contestant.code}/consent`, { action: 'REJECT', reason: 'Ảnh phiếu bị mờ (ghi chú kiểm thử)' });
   assert.equal(res.body.contestant.consentStatus, 'rejected');
 
   const me = await request(app).get('/api/me').set('authorization', `Bearer ${sessionToken}`);
   assert.equal(me.body.contestant.canCompete, false);
-  assert.equal(me.body.contestant.consentRejectionReason, 'Ảnh phiếu bị mờ');
+  assert.equal(me.body.contestant.consentRejectionReason, 'Ảnh phiếu bị mờ (ghi chú kiểm thử)');
 
   const result = await runConsentJobs(new Date(Date.now() + 169 * HOUR));
   assert.equal(result.purged, 1);
@@ -163,7 +163,7 @@ test('gộp trường tự nhập vào trường chuẩn cho mọi hồ sơ dùn
   const pending = await as('coordinator').get('/api/admin/schools/pending');
   assert.deepEqual(pending.body.schools, [{ name: 'THPT Tự Nhập', province: 'Hà Nội', contestants: 2 }]);
 
-  const body = { sourceName: 'THPT Tự Nhập', province: 'Hà Nội', targetSchoolId: 'hn-cva', reason: 'Trùng với THPT Chu Văn An' };
+  const body = { sourceName: 'THPT Tự Nhập', province: 'Hà Nội', targetSchoolId: 'hn-cva', reason: 'Trùng với THPT Chu Văn An (ghi chú kiểm thử)' };
   const merged = await as('coordinator').post('/api/admin/schools/merge', body);
   assert.equal(merged.status, 200, JSON.stringify(merged.body));
   assert.equal(merged.body.merged, 2);
@@ -184,19 +184,19 @@ test('lịch ba vòng mặc định theo Thể lệ và ai cũng đọc được
 
 test('bù giờ cộng dồn, không quá 30 phút, và đẩy giờ kết thúc ra', async () => {
   const url = '/api/admin/arena/1/control';
-  const first = await as('sys_admin').post(url, { action: 'EXTEND_TIME', extraMinutes: 20, reason: 'Sự cố mạng 20 phút' });
+  const first = await as('sys_admin').post(url, { action: 'EXTEND_TIME', extraMinutes: 20, reason: 'Sự cố mạng 20 phút (ghi chú kiểm thử)' });
   assert.equal(first.status, 200);
   assert.equal(first.body.round.extraMinutes, 20);
   assert.equal(first.body.round.endsAt, '2027-01-17T14:50:00.000Z');
 
-  const over = await as('sys_admin').post(url, { action: 'EXTEND_TIME', extraMinutes: 15, reason: 'Sự cố lần hai' });
+  const over = await as('sys_admin').post(url, { action: 'EXTEND_TIME', extraMinutes: 15, reason: 'Sự cố lần hai (ghi chú kiểm thử)' });
   assert.equal(over.status, 409);
   assert.equal(over.body.error.code, 'EXTEND_LIMIT');
   assert.equal((await as('sys_admin').post(url, { action: 'EXTEND_TIME', extraMinutes: 10 })).status, 400);
 
   const logs = await as('sys_admin').get('/api/admin/audit-logs?action=EXTEND_TIME');
   assert.equal(logs.body.total, 1);
-  assert.equal(logs.body.logs[0].reason, 'Sự cố mạng 20 phút');
+  assert.equal(logs.body.logs[0].reason, 'Sự cố mạng 20 phút (ghi chú kiểm thử)');
   assert.equal(logs.body.logs[0].before.extraMinutes, 0);
 });
 
@@ -207,30 +207,35 @@ test('đổi lịch để diễn tập: vòng đang mở thì khóa cổng và m
     action: 'UPDATE_SCHEDULE',
     startsAt: new Date(now - HOUR).toISOString(),
     endsAt: new Date(now + HOUR).toISOString(),
-    reason: 'Diễn tập kỹ thuật',
+    reason: 'Diễn tập kỹ thuật (ghi chú kiểm thử)',
   });
   assert.equal(set.body.round.status, 'OPEN');
-  assert.equal((await as('sys_admin').post(url, { action: 'LOCK_GATE', reason: 'Tạm dừng nhận bài' })).body.round.status, 'LOCKED');
+  assert.equal((await as('sys_admin').post(url, { action: 'LOCK_GATE', reason: 'Tạm dừng nhận bài (ghi chú kiểm thử)' })).body.round.status, 'LOCKED');
   assert.equal((await request(app).get('/api/rounds')).body.rounds[1].status, 'LOCKED');
-  assert.equal((await as('sys_admin').post(url, { action: 'OPEN_GATE', reason: 'Đã xử lý xong' })).body.round.status, 'OPEN');
+  assert.equal((await as('sys_admin').post(url, { action: 'OPEN_GATE', reason: 'Đã xử lý xong (ghi chú kiểm thử)' })).body.round.status, 'OPEN');
 
   const bad = await as('sys_admin').post(url, {
     action: 'UPDATE_SCHEDULE',
     startsAt: new Date(now + HOUR).toISOString(),
     endsAt: new Date(now).toISOString(),
-    reason: 'Nhập nhầm giờ',
+    reason: 'Nhập nhầm giờ (ghi chú kiểm thử)',
   });
   assert.equal(bad.status, 400);
 });
 
+test('lý do ngắn hơn 20 ký tự bị từ chối', async () => {
+  const res = await as('sys_admin').post('/api/admin/arena/1/control', { action: 'LOCK_GATE', reason: 'ngắn quá' });
+  assert.equal(res.status, 400);
+});
+
 test('nhật ký chỉ ghi thêm: không sửa, không xóa được', async () => {
-  await as('sys_admin').post('/api/admin/arena/1/control', { action: 'LOCK_GATE', reason: 'Thử nhật ký' });
+  await as('sys_admin').post('/api/admin/arena/1/control', { action: 'LOCK_GATE', reason: 'Thử nhật ký (ghi chú kiểm thử)' });
   const log = await AuditLog.findOne();
-  await assert.rejects(async () => AuditLog.updateOne({ _id: log._id }, { $set: { reason: 'sửa' } }));
+  await assert.rejects(async () => AuditLog.updateOne({ _id: log._id }, { $set: { reason: 'sửa (ghi chú kiểm thử)' } }));
   await assert.rejects(async () => AuditLog.deleteMany({}));
   log.reason = 'sửa';
   await assert.rejects(log.save());
-  assert.equal((await AuditLog.findOne().lean()).reason, 'Thử nhật ký');
+  assert.equal((await AuditLog.findOne().lean()).reason, 'Thử nhật ký (ghi chú kiểm thử)');
 });
 
 test('soạn đề: lưu được, sửa thì mất dấu kiểm thử, người kiểm thử phải khác người soạn', async () => {
@@ -238,9 +243,9 @@ test('soạn đề: lưu được, sửa thì mất dấu kiểm thử, người
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
   const id = saved.body.problem.id;
 
-  const self = await as('problem_admin').post(`/api/admin/problems/${id}/verify`, { reason: 'Tự kiểm thử' });
+  const self = await as('problem_admin').post(`/api/admin/problems/${id}/verify`, { reason: 'Tự kiểm thử (ghi chú kiểm thử)' });
   assert.equal(self.body.error.code, 'NOT_INDEPENDENT');
-  const other = await as('sys_admin').post(`/api/admin/problems/${id}/verify`, { reason: 'Giải thử đủ bộ test' });
+  const other = await as('sys_admin').post(`/api/admin/problems/${id}/verify`, { reason: 'Giải thử đủ bộ test (ghi chú kiểm thử)' });
   assert.equal(other.body.problem.verifiedBy, 'sys_admin@example.com');
 
   const edited = await as('problem_admin').put('/api/admin/problems', problem({ title: 'Bãi xe (sửa đề)' }));
@@ -264,7 +269,7 @@ test('bộ đề đủ cấu trúc 4-4-2, đủ 5 UDU 5 AIoT và kiểm thử tr
       '/api/admin/problems',
       problem({ order: i + 1, points: points[i], track: i % 2 ? 'AIOT' : 'UDU', zoneCode: i + 1, codyProblemId: `R1_Z${i + 1}` }),
     );
-    await as('sys_admin').post(`/api/admin/problems/${res.body.problem.id}/verify`, { reason: 'Giải thử đủ bộ test' });
+    await as('sys_admin').post(`/api/admin/problems/${res.body.problem.id}/verify`, { reason: 'Giải thử đủ bộ test (ghi chú kiểm thử)' });
   }
   const list = await as('problem_admin').get('/api/admin/problems?roundNo=1&mode=CONTEST');
   assert.deepEqual(list.body.check.issues, []);
@@ -288,7 +293,7 @@ test('thí sinh không đọc được đề trước giờ thi; tới giờ th�
     action: 'UPDATE_SCHEDULE',
     startsAt: new Date(now - HOUR).toISOString(),
     endsAt: new Date(now + HOUR).toISOString(),
-    reason: 'Diễn tập kỹ thuật',
+    reason: 'Diễn tập kỹ thuật (ghi chú kiểm thử)',
   });
   const open = await get('/api/rounds/1/problems?mode=CONTEST');
   assert.equal(open.status, 200);
@@ -307,7 +312,7 @@ test('thí sinh dưới 16 tuổi chưa được duyệt phiếu thì không và
 });
 
 test('chuyển đề dự phòng bị từ chối khi bộ dự phòng chưa đủ bài', async () => {
-  const res = await as('sys_admin').post('/api/admin/arena/1/control', { action: 'SWITCH_BACKUP', reason: 'Gián đoạn hơn 30 phút' });
+  const res = await as('sys_admin').post('/api/admin/arena/1/control', { action: 'SWITCH_BACKUP', reason: 'Gián đoạn hơn 30 phút (ghi chú kiểm thử)' });
   assert.equal(res.status, 409);
   assert.equal(res.body.error.code, 'BACKUP_NOT_READY');
 });
