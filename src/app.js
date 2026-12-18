@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import { config } from './config.js';
 import { errorHandler, notFound } from './lib/errors.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { contestantsRouter } from './modules/contestants/contestants.routes.js';
 import { schoolsRouter } from './modules/schools/schools.routes.js';
 
 export function createApp() {
@@ -20,6 +21,7 @@ export function createApp() {
 
   app.use('/api', schoolsRouter);
   app.use('/api', authRouter);
+  app.use('/api', contestantsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

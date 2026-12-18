@@ -26,3 +26,19 @@ export async function sendOtp(phone, code) {
   if (!send) throw new Error(`OTP_SENDER="${config.otpSender}" chưa được hỗ trợ.`);
   await send(phone, code);
 }
+
+const notices = {
+  console: async (notice) => {
+    console.log(`[THÔNG BÁO] ${JSON.stringify(notice)}`);
+  },
+  memory: async (notice) => {
+    outbox.push(notice);
+  },
+};
+
+/** Gửi thông báo ngoài OTP (đường dẫn xin đồng ý của phụ huynh, thư nhắc). Chưa có kênh gửi thật. */
+export async function sendNotice(notice) {
+  const send = notices[config.otpSender];
+  if (!send) throw new Error(`OTP_SENDER="${config.otpSender}" chưa được hỗ trợ.`);
+  await send(notice);
+}

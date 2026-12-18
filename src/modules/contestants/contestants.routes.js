@@ -1,0 +1,99 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { HttpError } from '../../lib/errors.js';
+import { normalizePhone } from '../auth/otp.service.js';
+import { readToken } from '../auth/tokens.js';
+import { COMPANIONS, Contestant } from './contestant.model.js';
+import { confirmConsent, loginByPhone, registerContestant, toOwnProfile } from './contestants.service.js';
+
+const text = (max) => z.string().trim().min(1, 'Không được để trống.').max(max);
+
+const registerBody = z
+  .object({
+    fullName: text(80),
+    nickname: z.string().trim().max(30).optional(),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày sinh dạng YYYY-MM-DD.').transform((v, ctx) => {
+      const d = new Date(`${v}T00:00:00Z`);
+      if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) {
+        ctx.addIssue({ code: 'custom', message: 'Ngày sinh không tồn tại.' });
+        return z.NEVER;
+      }
+      return d;
+    }),
+    email: z.email('Email chưa đúng định dạng.').max(120).transform((v) => v.toLowerCase()),
+    province: text(60),
+    schoolId: z.string().trim().max(40).optional(),
+    customSchoolName: z.string().trim().min(5, 'Tên trường cần ít nhất 5 ký tự.').max(120).optional(),
+    grade: z.union([z.literal(10), z.literal(11), z.literal(12)], { message: 'Khối là 10, 11 hoặc 12.' }),
+    className: text(20),
+    companion: z.enum(COMPANIONS, { message: 'Bạn chọn một trong bốn bạn đồng hành.' }),
+    acceptedTerms: z.literal(true, { message: 'Bạn cần đồng ý với Thể lệ cuộc thi.' }),
+    guardianName: z.string().trim().max(80).optional(),
+    guardianPhone: z
+      .string()
+      .optional()
+      .transform((v, ctx) => {
+        if (!v) return undefined;
+        const p = normalizePhone(v);
+        if (!p) {
+          ctx.addIssue({ code: 'custom', message: 'Số điện thoại phụ huynh chưa đúng.' });
+          return z.NEVER;
+        }
+        return p;
+      }),
+  })
+  .refine((b) => Boolean(b.schoolId) !== Boolean(b.customSchoolName), {
+    path: ['schoolId'],
+    message: 'Bạn chọn trường trong danh mục hoặc tự nhập tên trường, không gửi cả hai.',
+  });
+
+const patchBody = z
+  .object({
+    nickname: z.string().trim().max(30),
+    className: text(20),
+    companion: z.enum(COMPANIONS),
+  })
+  .partial()
+  .strict();
+
+/** Chỉ nhận phiên mới nhất: đăng nhập ở máy khác làm phiên cũ hết hiệu lực. */
+export async function requireSession(req, _res, next) {
+  const payload = readToken(req, 'session');
+  const contestant = await Contestant.findById(payload.sub);
+  if (!contestant) throw new HttpError(401, 'UNAUTHENTICATED', 'Phiên đã hết hạn. Bạn xác thực lại số Zalo.');
+  if (contestant.sessionId !== payload.sid) {
+    throw new HttpError(401, 'SESSION_REPLACED', 'Tài khoản vừa đăng nhập ở một máy khác nên phiên này đã đóng.');
+  }
+  req.contestant = contestant;
+  next();
+}
+
+export const contestantsRouter = Router();
+
+contestantsRouter.post('/contestants', async (req, res) => {
+  const { phone } = readToken(req, 'phone');
+  const { contestant, sessionToken } = await registerContestant(phone, registerBody.parse(req.body));
+  res.status(201).json({ contestant: toOwnProfile(contestant), sessionToken });
+});
+
+contestantsRouter.post('/auth/session', async (req, res) => {
+  const { phone } = readToken(req, 'phone');
+  const { contestant, sessionToken } = await loginByPhone(phone);
+  res.json({ contestant: toOwnProfile(contestant), sessionToken });
+});
+
+contestantsRouter.get('/me', requireSession, (req, res) => {
+  res.json({ contestant: toOwnProfile(req.contestant) });
+});
+
+contestantsRouter.patch('/me', requireSession, async (req, res) => {
+  Object.assign(req.contestant, patchBody.parse(req.body));
+  await req.contestant.save();
+  res.json({ contestant: toOwnProfile(req.contestant) });
+});
+
+contestantsRouter.post('/consent/confirm', async (req, res) => {
+  const { token } = z.object({ token: z.string().min(10).max(200) }).parse(req.body);
+  const contestant = await confirmConsent(token);
+  res.json({ contestant: { fullName: contestant.fullName, consentStatus: contestant.consent.status } });
+});
