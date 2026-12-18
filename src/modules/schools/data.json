@@ -1,0 +1,160 @@
+{
+  "provinces": [
+    {
+      "name": "Hà Nội",
+      "region": "BAC"
+    },
+    {
+      "name": "Hải Phòng",
+      "region": "BAC"
+    },
+    {
+      "name": "Nam Định",
+      "region": "BAC"
+    },
+    {
+      "name": "Bắc Ninh",
+      "region": "BAC"
+    },
+    {
+      "name": "Nghệ An",
+      "region": "TRUNG"
+    },
+    {
+      "name": "Đà Nẵng",
+      "region": "TRUNG"
+    },
+    {
+      "name": "Thừa Thiên Huế",
+      "region": "TRUNG"
+    },
+    {
+      "name": "TP. Hồ Chí Minh",
+      "region": "NAM"
+    },
+    {
+      "name": "Cần Thơ",
+      "region": "NAM"
+    },
+    {
+      "name": "Đồng Nai",
+      "region": "NAM"
+    }
+  ],
+  "schools": [
+    {
+      "id": "hn-ams",
+      "name": "THPT Chuyên Hà Nội – Amsterdam",
+      "province": "Hà Nội",
+      "region": "BAC"
+    },
+    {
+      "id": "hn-cva",
+      "name": "THPT Chu Văn An",
+      "province": "Hà Nội",
+      "region": "BAC"
+    },
+    {
+      "id": "hn-nh",
+      "name": "THPT Chuyên Nguyễn Huệ",
+      "province": "Hà Nội",
+      "region": "BAC"
+    },
+    {
+      "id": "hn-khtn",
+      "name": "THPT Chuyên KHTN – ĐHQGHN",
+      "province": "Hà Nội",
+      "region": "BAC"
+    },
+    {
+      "id": "hn-yenhoa",
+      "name": "THPT Yên Hòa",
+      "province": "Hà Nội",
+      "region": "BAC"
+    },
+    {
+      "id": "hn-pdl",
+      "name": "THPT Phan Đình Phùng",
+      "province": "Hà Nội",
+      "region": "BAC"
+    },
+    {
+      "id": "hp-tp",
+      "name": "THPT Chuyên Trần Phú",
+      "province": "Hải Phòng",
+      "region": "BAC"
+    },
+    {
+      "id": "hp-nq",
+      "name": "THPT Ngô Quyền",
+      "province": "Hải Phòng",
+      "region": "BAC"
+    },
+    {
+      "id": "nd-lhp",
+      "name": "THPT Chuyên Lê Hồng Phong",
+      "province": "Nam Định",
+      "region": "BAC"
+    },
+    {
+      "id": "bn-cbn",
+      "name": "THPT Chuyên Bắc Ninh",
+      "province": "Bắc Ninh",
+      "region": "BAC"
+    },
+    {
+      "id": "na-pbc",
+      "name": "THPT Chuyên Phan Bội Châu",
+      "province": "Nghệ An",
+      "region": "TRUNG"
+    },
+    {
+      "id": "dn-lqd",
+      "name": "THPT Chuyên Lê Quý Đôn",
+      "province": "Đà Nẵng",
+      "region": "TRUNG"
+    },
+    {
+      "id": "dn-pct",
+      "name": "THPT Phan Châu Trinh",
+      "province": "Đà Nẵng",
+      "region": "TRUNG"
+    },
+    {
+      "id": "hue-qh",
+      "name": "THPT Chuyên Quốc Học Huế",
+      "province": "Thừa Thiên Huế",
+      "region": "TRUNG"
+    },
+    {
+      "id": "hcm-lhp",
+      "name": "THPT Chuyên Lê Hồng Phong TP.HCM",
+      "province": "TP. Hồ Chí Minh",
+      "region": "NAM"
+    },
+    {
+      "id": "hcm-ptnk",
+      "name": "Phổ thông Năng khiếu – ĐHQG TP.HCM",
+      "province": "TP. Hồ Chí Minh",
+      "region": "NAM"
+    },
+    {
+      "id": "hcm-gdd",
+      "name": "THPT Gia Định",
+      "province": "TP. Hồ Chí Minh",
+      "region": "NAM"
+    },
+    {
+      "id": "ct-lyt",
+      "name": "THPT Chuyên Lý Tự Trọng",
+      "province": "Cần Thơ",
+      "region": "NAM"
+    },
+    {
+      "id": "dnai-ltv",
+      "name": "THPT Chuyên Lương Thế Vinh",
+      "province": "Đồng Nai",
+      "region": "NAM"
+    }
+  ]
+}

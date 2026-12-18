@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { config } from './config.js';
 import { errorHandler, notFound } from './lib/errors.js';
+import { schoolsRouter } from './modules/schools/schools.routes.js';
 
 export function createApp() {
   const app = express();
@@ -15,6 +16,8 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' });
   });
+
+  app.use('/api', schoolsRouter);
 
   app.use(notFound);
   app.use(errorHandler);
