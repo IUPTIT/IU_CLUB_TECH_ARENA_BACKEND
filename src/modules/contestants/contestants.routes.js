@@ -4,13 +4,20 @@ import { HttpError } from '../../lib/errors.js';
 import { normalizePhone } from '../auth/otp.service.js';
 import { readToken } from '../auth/tokens.js';
 import { COMPANIONS, Contestant } from './contestant.model.js';
-import { confirmConsent, loginByPhone, registerContestant, toOwnProfile } from './contestants.service.js';
+import { confirmConsent, loginWithPassword, registerContestant, resetPassword, toOwnProfile } from './contestants.service.js';
 
 const text = (max) => z.string().trim().min(1, 'Không được để trống.').max(max);
+
+export const PASSWORD_RULES = { min: 8, max: 72 };
+const password = z
+  .string()
+  .min(PASSWORD_RULES.min, `Mật khẩu cần ít nhất ${PASSWORD_RULES.min} ký tự.`)
+  .max(PASSWORD_RULES.max, `Mật khẩu dài tối đa ${PASSWORD_RULES.max} ký tự.`);
 
 const registerBody = z
   .object({
     fullName: text(80),
+    password,
     nickname: z.string().trim().max(30).optional(),
     birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày sinh dạng YYYY-MM-DD.').transform((v, ctx) => {
       const d = new Date(`${v}T00:00:00Z`);
@@ -76,9 +83,17 @@ contestantsRouter.post('/contestants', async (req, res) => {
   res.status(201).json({ contestant: toOwnProfile(contestant), sessionToken });
 });
 
-contestantsRouter.post('/auth/session', async (req, res) => {
+contestantsRouter.post('/auth/login', async (req, res) => {
+  const body = z.object({ phone: z.string().max(20), password: z.string().min(1, 'Bạn chưa nhập mật khẩu.').max(200) }).parse(req.body);
+  // Số sai định dạng cũng đi qua bước so mật khẩu để phản hồi giống hệt trường hợp số chưa đăng ký.
+  const { contestant, sessionToken } = await loginWithPassword(normalizePhone(body.phone) ?? '', body.password);
+  res.json({ contestant: toOwnProfile(contestant), sessionToken });
+});
+
+contestantsRouter.post('/auth/password/reset', async (req, res) => {
   const { phone } = readToken(req, 'phone');
-  const { contestant, sessionToken } = await loginByPhone(phone);
+  const body = z.object({ password }).parse(req.body);
+  const { contestant, sessionToken } = await resetPassword(phone, body.password);
   res.json({ contestant: toOwnProfile(contestant), sessionToken });
 });
 

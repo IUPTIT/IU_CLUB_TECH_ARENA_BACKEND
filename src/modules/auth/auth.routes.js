@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { OTP_RULES, normalizePhone, requestOtp, verifyOtp } from './otp.service.js';
+import { Contestant } from '../contestants/contestant.model.js';
 import { signPhoneToken } from './tokens.js';
 
 const phone = z
@@ -30,5 +31,7 @@ authRouter.post('/auth/otp/request', async (req, res) => {
 authRouter.post('/auth/otp/verify', async (req, res) => {
   const body = verifyBody.parse(req.body);
   await verifyOtp(body.phone, body.code);
-  res.json({ phoneToken: signPhoneToken(body.phone) });
+  // registered cho màn đăng ký biết số này đã có hồ sơ; chỉ người vừa chứng minh giữ số đó mới nhận được.
+  const registered = Boolean(await Contestant.exists({ phone: body.phone }));
+  res.json({ phoneToken: signPhoneToken(body.phone), registered });
 });

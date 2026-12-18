@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { HttpError } from '../../lib/errors.js';
 import { sendNotice } from '../auth/otp.sender.js';
+import { hashPassword, noteFailedLogin, verifyPassword } from '../../lib/password.js';
 import { signSessionToken } from '../auth/tokens.js';
 import { School } from '../schools/school.model.js';
 import { Contestant, Counter } from './contestant.model.js';
@@ -116,6 +117,7 @@ export async function registerContestant(phone, input, now = new Date()) {
           }
         : { status: 'not_required' },
       representativeRequired: age >= 16 && age < 18,
+      ...(await hashPassword(input.password)),
     });
   } catch (err) {
     // Hai yêu cầu đăng ký cùng lúc: chỉ mục duy nhất của MongoDB chặn bản thứ hai.
@@ -133,9 +135,30 @@ export async function registerContestant(phone, input, now = new Date()) {
   return { contestant, sessionToken: await openSession(contestant) };
 }
 
-export async function loginByPhone(phone) {
+/** Sai số và sai mật khẩu trả cùng một câu, để không lộ số nào đã đăng ký. */
+export async function loginWithPassword(phone, password, now = new Date()) {
+  const contestant = await Contestant.findOne({ phone });
+  if (contestant?.lockedUntil && contestant.lockedUntil > now) {
+    const retryIn = Math.ceil((contestant.lockedUntil - now) / 1000);
+    throw new HttpError(429, 'LOGIN_LOCKED', 'Nhập sai quá nhiều lần. Bạn thử lại sau ít phút hoặc đặt lại mật khẩu.', { retryIn });
+  }
+  if (!(await verifyPassword(password, contestant))) {
+    if (contestant) {
+      noteFailedLogin(contestant, now);
+      await contestant.save();
+    }
+    throw new HttpError(401, 'BAD_CREDENTIALS', 'Số Zalo hoặc mật khẩu chưa đúng.');
+  }
+  contestant.failedLogins = 0;
+  contestant.lockedUntil = null;
+  return { contestant, sessionToken: await openSession(contestant) };
+}
+
+/** Quên mật khẩu: số Zalo vừa xác thực bằng mã OTP được đặt mật khẩu mới và vào luôn. */
+export async function resetPassword(phone, password) {
   const contestant = await Contestant.findOne({ phone });
   if (!contestant) throw new HttpError(404, 'NOT_REGISTERED', 'Số này chưa có hồ sơ. Bạn đăng ký trước.');
+  Object.assign(contestant, await hashPassword(password), { failedLogins: 0, lockedUntil: null });
   return { contestant, sessionToken: await openSession(contestant) };
 }
 
