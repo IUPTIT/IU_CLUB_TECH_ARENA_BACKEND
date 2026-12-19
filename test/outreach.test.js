@@ -4,7 +4,12 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { AuditLog } from '../src/modules/admin/audit.model.js';
 import { signPhoneToken } from '../src/modules/auth/tokens.js';
-import { urlKey } from '../src/modules/outreach/outreach.service.js';
+import { createHash } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { config } from '../src/config.js';
+import { sampling, urlKey } from '../src/modules/outreach/outreach.service.js';
 import { resetBoardCache } from '../src/modules/progress/progress.service.js';
 import { Round } from '../src/modules/rounds/round.model.js';
 import { ensureRounds } from '../src/modules/rounds/rounds.service.js';
@@ -122,4 +127,63 @@ test('Giám khảo duyệt và từ chối, Điều phối hủy điểm khi ki�
   assert.deepEqual(actions, ['APPROVE_SHARE', 'REJECT_SHARE', 'REVOKE_SHARE']);
   const mine = (await as(a.token).get('/api/outreach/mine')).body.proofs;
   assert.equal(mine.find((p) => p.id === first).reviewNote, REASON);
+});
+
+test('ảnh minh chứng: lưu khi khớp mã băm, chỉ người duyệt xem được; 10% bài duyệt vào hàng kiểm tra lần 2', async () => {
+  config.uploadDir = mkdtempSync(path.join(tmpdir(), 'ript-uploads-'));
+  const a = await register('0900000311');
+  const b = await register('0900000312');
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('anh-chup-bai-chia-se')]);
+  const hash = createHash('sha256').update(png).digest('hex');
+  const sent = await as(a.token).post('/api/outreach', share(a.code, 31, { imageHash: hash }));
+  assert.equal(sent.status, 201, JSON.stringify(sent.body));
+  const id = sent.body.proof.id;
+  assert.equal(sent.body.proof.imageStored, false);
+  const put = (token, body, type = 'image/png') =>
+    request(app).put(`/api/outreach/${id}/image`).set('authorization', `Bearer ${token}`).set('content-type', type).send(body);
+
+  assert.equal((await put(b.token, png)).status, 404, 'không tải ảnh vào minh chứng của người khác');
+  assert.equal((await put(a.token, Buffer.from('khong-phai-anh'))).body.error.code, 'BAD_IMAGE');
+  const other = Buffer.concat([png, Buffer.from('x')]);
+  assert.equal((await put(a.token, other)).body.error.code, 'IMAGE_MISMATCH');
+  assert.equal((await put(a.token, Buffer.alloc(3 * 1024 * 1024 + 10))).status, 413);
+  const ok = await put(a.token, png);
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal(ok.body.proof.imageStored, true);
+
+  const image = (token) => request(app).get(`/api/admin/outreach/${id}/image`).set('authorization', `Bearer ${token}`);
+  assert.equal((await image(a.token)).status, 401);
+  assert.equal((await image(staff.problem_admin)).status, 403);
+  const got = await image(staff.judge).buffer(true).parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
+  assert.equal(got.status, 200);
+  assert.equal(got.headers['content-type'], 'image/png');
+  assert.ok(got.body.equals(png));
+
+  // Bài thứ nhất rơi vào mẫu, bài thứ hai thì không.
+  const second = await as(a.token).post('/api/outreach', share(a.code, 32, { roundNo: 2, imageHash: HASH('c') }));
+  assert.equal(second.status, 201, JSON.stringify(second.body));
+  const realPick = sampling.pick;
+  const review = (who, pid, action, reason) => as(staff[who]).post(`/api/admin/outreach/${pid}/review`, { action, reason });
+  try {
+    sampling.pick = () => true;
+    assert.equal((await review('judge', id, 'APPROVE')).body.sampled, true);
+    sampling.pick = () => false;
+    assert.equal((await review('judge', second.body.proof.id, 'APPROVE')).body.sampled, false);
+  } finally {
+    sampling.pick = realPick;
+  }
+  assert.equal((await put(a.token, png)).body.error.code, 'ALREADY_REVIEWED');
+
+  const queue = () => as(staff.coordinator).get('/api/admin/outreach?secondCheck=PENDING').then((r) => r.body);
+  const q = await queue();
+  assert.equal(q.total, 1);
+  assert.equal(q.proofs[0].id, id);
+  assert.equal(q.proofs[0].hasImage, true);
+  assert.equal((await review('judge', id, 'CONFIRM_SECOND_CHECK')).status, 403);
+  assert.equal((await review('coordinator', id, 'CONFIRM_SECOND_CHECK')).status, 200);
+  assert.equal((await review('coordinator', id, 'CONFIRM_SECOND_CHECK')).body.error.code, 'ALREADY_CHECKED');
+  assert.equal((await queue()).total, 0);
+  assert.ok(await AuditLog.exists({ action: 'CONFIRM_SHARE' }));
+  const mine = (await as(a.token).get('/api/outreach/mine')).body.proofs.find((p) => p.id === id);
+  assert.equal(mine.pointsAwarded, 5, 'giữ điểm sau khi kiểm tra lần 2');
 });

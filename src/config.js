@@ -30,6 +30,9 @@ export const config = {
     user: process.env.SMTP_USER ?? '',
     pass: process.env.SMTP_PASS ?? '',
   },
+  // Ảnh minh chứng lưu trên đĩa máy chủ; thư mục sao lưu dữ liệu.
+  uploadDir: process.env.UPLOAD_DIR ?? 'uploads',
+  backupDir: process.env.BACKUP_DIR ?? 'backups',
   mailFrom: process.env.MAIL_FROM ?? 'RIPT Tech Arena <no-reply@localhost>',
   // Địa chỉ trang web, dùng trong đường dẫn gửi qua thư.
   frontendUrl: (process.env.FRONTEND_URL ?? (process.env.CORS_ORIGINS ?? 'http://localhost:3000').split(',')[0]).trim().replace(/\/$/, ''),

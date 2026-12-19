@@ -31,6 +31,9 @@ export function errorHandler(err, _req, res, _next) {
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ error: { code: 'BAD_JSON', message: 'Nội dung gửi lên không phải JSON hợp lệ.' } });
   }
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: { code: 'TOO_LARGE', message: 'Tệp gửi lên quá lớn. Ảnh minh chứng tối đa 3 MB.' } });
+  }
   console.error(err);
   return res.status(500).json({ error: { code: 'INTERNAL', message: 'Máy chủ gặp lỗi. Bạn thử lại sau.' } });
 }

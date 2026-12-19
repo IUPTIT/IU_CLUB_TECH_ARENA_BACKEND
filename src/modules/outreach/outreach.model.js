@@ -15,12 +15,16 @@ const proofSchema = new mongoose.Schema(
     // SHA-256 của tệp ảnh, tính ở trình duyệt. Máy chủ chưa có kho lưu ảnh nên chỉ giữ mã băm và tên tệp.
     imageHash: { type: String, default: null },
     imageName: { type: String, default: '' },
+    // Loại tệp ảnh đã lưu trên máy chủ ('' khi chưa tải ảnh lên).
+    imageType: { type: String, enum: ['', 'png', 'jpg', 'webp'], default: '' },
     contentText: { type: String, default: '' },
     pointsAwarded: { type: Number, enum: [0, 5, 10], default: 0 },
     status: { type: String, enum: PROOF_STATUSES, default: 'PENDING' },
     reviewNote: { type: String, default: '' },
     reviewedBy: { type: String, default: '' },
     secondCheckedBy: { type: String, default: '' },
+    // Được chọn ngẫu nhiên (10%) lúc duyệt để Điều phối kiểm tra lần 2.
+    sampled: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
