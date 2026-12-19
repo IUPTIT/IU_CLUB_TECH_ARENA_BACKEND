@@ -12,7 +12,9 @@
     "test": "node --env-file=test/test.env --test --test-concurrency=1 \"test/**/*.test.js\"",
     "seed": "node src/seed.js",
     "create-staff": "node src/scripts/create-staff.js",
-    "sandbox": "node src/scripts/sandbox.js"
+    "sandbox": "node src/scripts/sandbox.js",
+    "backup": "node src/scripts/backup.js",
+    "restore": "node src/scripts/restore.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
