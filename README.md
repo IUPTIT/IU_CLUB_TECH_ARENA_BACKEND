@@ -60,6 +60,13 @@ npm test                  # test tự mở MongoDB trong bộ nhớ, không cầ
 | `GET /api/certificates/verify/:certId` | Công khai: tra cứu chứng nhận, chỉ có họ tên, trường lớp, danh hiệu, điểm |
 | `GET /api/me/certificate` | Chứng nhận của thí sinh đang đăng nhập |
 | `POST /api/me/career-quiz` | Chấm bộ 5 câu hỏi Khám phá Ngành; đúng cả 5 được 10 XP, một lần |
+| `POST /api/auth/password/forgot` | Gửi email đặt lại mật khẩu (luôn trả 202, không lộ email có tồn tại hay không) |
+| `POST /api/auth/password/reset-by-email` | Đặt mật khẩu mới bằng mã trong email (dùng một lần, hết hạn theo cấu hình) |
+| `PUT /api/outreach/:id/image` | Thí sinh tải ảnh minh chứng (PNG/JPG/WebP, tối đa 3 MB) |
+| `GET /api/admin/outreach/:id/image` | Giám khảo, Điều phối xem ảnh minh chứng |
+| `GET /api/admin/system/health` | Quản trị Hệ thống: cơ sở dữ liệu, số bài nộp theo phút, hàng đợi, bản sao lưu |
+| `POST /api/admin/system/backup` | Quản trị Hệ thống: sao lưu ngay (ghi nhật ký `BACKUP_DATA`) |
+| `POST /api/admin/problems/:problemId/rejudge` | Quản trị Hệ thống: tính lại điểm một bài từ nhật ký bài nộp (ghi nhật ký `REJUDGE`) |
 
 Token gửi ở header `Authorization: Bearer <token>`. Lỗi trả về dạng `{ "error": { "code", "message", "details" } }`.
 
@@ -85,3 +92,19 @@ Giao diện nằm ở kho [IU_CLUB_TECH_ARENA](https://github.com/IUPTIT/IU_CLUB
 `npm run create-staff -- <email> ["Tên hiển thị"] [vai]` tạo tài khoản hoặc đặt lại mật khẩu. Vai là `judge`, `coordinator`, `problem_admin` hoặc `sys_admin` (mặc định `sys_admin`; tối đa 4 tài khoản `problem_admin`). Mật khẩu sinh ngẫu nhiên và chỉ in ra một lần; cơ sở dữ liệu chỉ lưu bản băm. Sai mật khẩu 5 lần thì tài khoản bị khóa 15 phút.
 
 Mọi thao tác quản trị đều bắt buộc gửi `reason` và được ghi vào nhật ký. Chưa có: chấm lại, cộng 6 điểm Điều 4, duyệt minh chứng, bảng xếp hạng, khiếu nại, chứng nhận (cần hệ thống chấm bài).
+
+## Gửi tin, lưu ảnh, sao lưu
+
+| Biến `.env` | Ý nghĩa |
+| --- | --- |
+| `OTP_SENDER` | `console` (ghi log), `memory` (test) hoặc `zalo`. Production bắt buộc `zalo` |
+| `ZALO_ACCESS_TOKEN`, `ZALO_OTP_TEMPLATE_ID` | Mã truy cập Zalo OA và mã mẫu tin ZNS. Mã truy cập hết hạn sau khoảng 25 giờ; hệ thống chưa tự làm mới |
+| `EMAIL_SENDER` | `console`, `memory` hoặc `smtp`. Production bắt buộc `smtp` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Hộp thư gửi đi |
+| `FRONTEND_URL` | Địa chỉ web, dùng để tạo đường dẫn trong email |
+| `UPLOAD_DIR` | Thư mục lưu ảnh minh chứng (mặc định `uploads`) |
+| `BACKUP_DIR` | Thư mục lưu bản sao lưu (mặc định `backups`) |
+
+**Sao lưu.** Máy chủ tự sao lưu 2 giờ trước giờ mở đề và 15 phút sau giờ đóng của mỗi vòng. Sao lưu tay: `npm run backup` hoặc nút trong tab Hệ thống. Khôi phục: `npm run restore -- backups/<tên tệp>`, chỉ chạy được trên cơ sở dữ liệu trống. Tệp sao lưu chứa thông tin cá nhân và mật khẩu đã băm, chưa mã hóa và chưa chuyển sang nơi lưu khác: cần tự chép ra ngoài máy chủ.
+
+**Tính lại điểm** không chấm lại bài bằng bộ test mới (việc đó cần máy chấm cody.ript.vn); nó tính lại điểm, số lần sai và thời gian phạt từ kết quả đã ghi.
