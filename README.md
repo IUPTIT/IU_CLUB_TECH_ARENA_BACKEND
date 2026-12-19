@@ -49,6 +49,17 @@ npm test                  # test tự mở MongoDB trong bộ nhớ, không cầ
 | `POST /api/outreach`, `GET /api/outreach/mine` | Thí sinh nộp và xem minh chứng lan tỏa. Chặn trùng đường dẫn, trùng ảnh (theo mã băm), tối đa 10 điểm mỗi vòng |
 | `GET /api/admin/outreach` | Hàng đợi duyệt minh chứng (Giám khảo, Điều phối); không có thông tin cá nhân |
 | `POST /api/admin/outreach/:id/review` | Giám khảo duyệt hoặc từ chối; Điều phối hủy điểm khi kiểm tra lần 2 |
+| `GET /api/leaderboards/publication` | Công khai: bảng nào Tạm thời, bảng nào Chính thức, hạn khiếu nại; kèm dữ liệu đã chốt của bảng Chính thức |
+| `POST /api/admin/leaderboards/:scope/publish` | Điều phối công bố tạm thời (mở 48 giờ khiếu nại); Quản trị Hệ thống công bố chính thức khi không còn khiếu nại mở |
+| `POST /api/appeals`, `GET /api/appeals/mine` | Thí sinh gửi và xem khiếu nại; chỉ nhận trong 48 giờ sau công bố tạm thời |
+| `GET /api/admin/appeals`, `POST /api/admin/appeals/:id/resolve` | Điều phối xem và trả lời khiếu nại |
+| `POST /api/admin/arena/:roundNo/article4` | Quản trị Hệ thống cộng 6 điểm theo Điều 4 cho người đã dự vòng, một lần mỗi vòng |
+| `POST /api/admin/zalo/manual-code` | Điều phối cấp mã xác thực dùng một lần (15 phút) cho số không nhận được tin Zalo |
+| `GET /api/admin/exports/:kind` | Xuất CSV: `leaderboard`, `outreach`, `lucky-draw` (Điều phối), `audit` (Quản trị Hệ thống). Mỗi lần xuất được ghi nhật ký |
+| `POST /api/admin/certificates/issue` | Quản trị Hệ thống cấp loạt chứng nhận sau khi Bảng Tổng mùa chính thức, cho người dự từ 2 đêm thi |
+| `GET /api/certificates/verify/:certId` | Công khai: tra cứu chứng nhận, chỉ có họ tên, trường lớp, danh hiệu, điểm |
+| `GET /api/me/certificate` | Chứng nhận của thí sinh đang đăng nhập |
+| `POST /api/me/career-quiz` | Chấm bộ 5 câu hỏi Khám phá Ngành; đúng cả 5 được 10 XP, một lần |
 
 Token gửi ở header `Authorization: Bearer <token>`. Lỗi trả về dạng `{ "error": { "code", "message", "details" } }`.
 
