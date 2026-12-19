@@ -1,0 +1,606 @@
+{
+ "contest": [
+  {
+   "id": "r1-cong-truong",
+   "round": 1,
+   "zoneId": "cong_truong",
+   "track": "UDU",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r1-bai-xe",
+   "round": 1,
+   "zoneId": "bai_xe",
+   "track": "UDU",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r1-lop-hoc",
+   "round": 1,
+   "zoneId": "lop_hoc",
+   "track": "AIoT",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r1-san-truong",
+   "round": 1,
+   "zoneId": "san_truong",
+   "track": "AIoT",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r1-thu-vien",
+   "round": 1,
+   "zoneId": "thu_vien",
+   "track": "UDU",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r1-cang-tin",
+   "round": 1,
+   "zoneId": "cang_tin",
+   "track": "UDU",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r1-phong-may",
+   "round": 1,
+   "zoneId": "phong_may",
+   "track": "AIoT",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r1-vuon-truong",
+   "round": 1,
+   "zoneId": "vuon_truong",
+   "track": "AIoT",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r1-hoi-truong",
+   "round": 1,
+   "zoneId": "hoi_truong",
+   "track": "UDU",
+   "tier": "BOSS",
+   "points": 18
+  },
+  {
+   "id": "r1-tram-dien",
+   "round": 1,
+   "zoneId": "tram_dien",
+   "track": "AIoT",
+   "tier": "BOSS",
+   "points": 18
+  },
+  {
+   "id": "r2-cong-truong",
+   "round": 2,
+   "zoneId": "cong_truong",
+   "track": "UDU",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r2-bai-xe",
+   "round": 2,
+   "zoneId": "bai_xe",
+   "track": "UDU",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r2-lop-hoc",
+   "round": 2,
+   "zoneId": "lop_hoc",
+   "track": "AIoT",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r2-san-truong",
+   "round": 2,
+   "zoneId": "san_truong",
+   "track": "AIoT",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r2-thu-vien",
+   "round": 2,
+   "zoneId": "thu_vien",
+   "track": "UDU",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r2-cang-tin",
+   "round": 2,
+   "zoneId": "cang_tin",
+   "track": "UDU",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r2-phong-may",
+   "round": 2,
+   "zoneId": "phong_may",
+   "track": "AIoT",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r2-vuon-truong",
+   "round": 2,
+   "zoneId": "vuon_truong",
+   "track": "AIoT",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r2-hoi-truong",
+   "round": 2,
+   "zoneId": "hoi_truong",
+   "track": "UDU",
+   "tier": "BOSS",
+   "points": 18
+  },
+  {
+   "id": "r2-tram-dien",
+   "round": 2,
+   "zoneId": "tram_dien",
+   "track": "AIoT",
+   "tier": "BOSS",
+   "points": 18
+  },
+  {
+   "id": "r3-cong-truong",
+   "round": 3,
+   "zoneId": "cong_truong",
+   "track": "UDU",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r3-bai-xe",
+   "round": 3,
+   "zoneId": "bai_xe",
+   "track": "UDU",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r3-lop-hoc",
+   "round": 3,
+   "zoneId": "lop_hoc",
+   "track": "AIoT",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r3-san-truong",
+   "round": 3,
+   "zoneId": "san_truong",
+   "track": "AIoT",
+   "tier": "WARMUP",
+   "points": 6
+  },
+  {
+   "id": "r3-thu-vien",
+   "round": 3,
+   "zoneId": "thu_vien",
+   "track": "UDU",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r3-cang-tin",
+   "round": 3,
+   "zoneId": "cang_tin",
+   "track": "UDU",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r3-phong-may",
+   "round": 3,
+   "zoneId": "phong_may",
+   "track": "AIoT",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r3-vuon-truong",
+   "round": 3,
+   "zoneId": "vuon_truong",
+   "track": "AIoT",
+   "tier": "CHALLENGE",
+   "points": 10
+  },
+  {
+   "id": "r3-hoi-truong",
+   "round": 3,
+   "zoneId": "hoi_truong",
+   "track": "UDU",
+   "tier": "BOSS",
+   "points": 18
+  },
+  {
+   "id": "r3-tram-dien",
+   "round": 3,
+   "zoneId": "tram_dien",
+   "track": "AIoT",
+   "tier": "BOSS",
+   "points": 18
+  }
+ ],
+ "lab": [
+  {
+   "id": "lab-r1-01",
+   "round": 1,
+   "zoneId": "lop_hoc",
+   "track": "AIoT",
+   "stage": "INTRO",
+   "xp": 3
+  },
+  {
+   "id": "lab-r1-02",
+   "round": 1,
+   "zoneId": "phong_may",
+   "track": "AIoT",
+   "stage": "INTRO",
+   "xp": 3
+  },
+  {
+   "id": "lab-r1-03",
+   "round": 1,
+   "zoneId": "lop_hoc",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r1-04",
+   "round": 1,
+   "zoneId": "cong_truong",
+   "track": "UDU",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r1-05",
+   "round": 1,
+   "zoneId": "bai_xe",
+   "track": "UDU",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r1-06",
+   "round": 1,
+   "zoneId": "san_truong",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r1-07",
+   "round": 1,
+   "zoneId": "vuon_truong",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r1-08",
+   "round": 1,
+   "zoneId": "thu_vien",
+   "track": "UDU",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r1-09",
+   "round": 1,
+   "zoneId": "cang_tin",
+   "track": "UDU",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r1-10",
+   "round": 1,
+   "zoneId": "phong_may",
+   "track": "AIoT",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r1-11",
+   "round": 1,
+   "zoneId": "lop_hoc",
+   "track": "AIoT",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r1-12",
+   "round": 1,
+   "zoneId": "san_truong",
+   "track": "AIoT",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r1-13",
+   "round": 1,
+   "zoneId": "cong_truong",
+   "track": "UDU",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r1-14",
+   "round": 1,
+   "zoneId": "hoi_truong",
+   "track": "UDU",
+   "stage": "BOSS_PRACTICE",
+   "xp": 8
+  },
+  {
+   "id": "lab-r1-15",
+   "round": 1,
+   "zoneId": "tram_dien",
+   "track": "AIoT",
+   "stage": "BOSS_PRACTICE",
+   "xp": 8
+  },
+  {
+   "id": "lab-r2-01",
+   "round": 2,
+   "zoneId": "phong_may",
+   "track": "AIoT",
+   "stage": "INTRO",
+   "xp": 3
+  },
+  {
+   "id": "lab-r2-02",
+   "round": 2,
+   "zoneId": "cang_tin",
+   "track": "UDU",
+   "stage": "INTRO",
+   "xp": 3
+  },
+  {
+   "id": "lab-r2-03",
+   "round": 2,
+   "zoneId": "cong_truong",
+   "track": "UDU",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r2-04",
+   "round": 2,
+   "zoneId": "bai_xe",
+   "track": "UDU",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r2-05",
+   "round": 2,
+   "zoneId": "lop_hoc",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r2-06",
+   "round": 2,
+   "zoneId": "san_truong",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r2-07",
+   "round": 2,
+   "zoneId": "phong_may",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r2-08",
+   "round": 2,
+   "zoneId": "cang_tin",
+   "track": "UDU",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r2-09",
+   "round": 2,
+   "zoneId": "thu_vien",
+   "track": "UDU",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r2-10",
+   "round": 2,
+   "zoneId": "vuon_truong",
+   "track": "AIoT",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r2-11",
+   "round": 2,
+   "zoneId": "phong_may",
+   "track": "AIoT",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r2-12",
+   "round": 2,
+   "zoneId": "thu_vien",
+   "track": "UDU",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r2-13",
+   "round": 2,
+   "zoneId": "cang_tin",
+   "track": "UDU",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r2-14",
+   "round": 2,
+   "zoneId": "hoi_truong",
+   "track": "UDU",
+   "stage": "BOSS_PRACTICE",
+   "xp": 8
+  },
+  {
+   "id": "lab-r2-15",
+   "round": 2,
+   "zoneId": "tram_dien",
+   "track": "AIoT",
+   "stage": "BOSS_PRACTICE",
+   "xp": 8
+  },
+  {
+   "id": "lab-r3-01",
+   "round": 3,
+   "zoneId": "cong_truong",
+   "track": "UDU",
+   "stage": "INTRO",
+   "xp": 3
+  },
+  {
+   "id": "lab-r3-02",
+   "round": 3,
+   "zoneId": "bai_xe",
+   "track": "UDU",
+   "stage": "INTRO",
+   "xp": 3
+  },
+  {
+   "id": "lab-r3-03",
+   "round": 3,
+   "zoneId": "lop_hoc",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r3-04",
+   "round": 3,
+   "zoneId": "san_truong",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r3-05",
+   "round": 3,
+   "zoneId": "thu_vien",
+   "track": "UDU",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r3-06",
+   "round": 3,
+   "zoneId": "cang_tin",
+   "track": "UDU",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r3-07",
+   "round": 3,
+   "zoneId": "phong_may",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r3-08",
+   "round": 3,
+   "zoneId": "vuon_truong",
+   "track": "AIoT",
+   "stage": "BASIC",
+   "xp": 3
+  },
+  {
+   "id": "lab-r3-09",
+   "round": 3,
+   "zoneId": "hoi_truong",
+   "track": "UDU",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r3-10",
+   "round": 3,
+   "zoneId": "tram_dien",
+   "track": "AIoT",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r3-11",
+   "round": 3,
+   "zoneId": "cong_truong",
+   "track": "UDU",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r3-12",
+   "round": 3,
+   "zoneId": "vuon_truong",
+   "track": "AIoT",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r3-13",
+   "round": 3,
+   "zoneId": "san_truong",
+   "track": "AIoT",
+   "stage": "ADVANCED",
+   "xp": 5
+  },
+  {
+   "id": "lab-r3-14",
+   "round": 3,
+   "zoneId": "hoi_truong",
+   "track": "UDU",
+   "stage": "BOSS_PRACTICE",
+   "xp": 8
+  },
+  {
+   "id": "lab-r3-15",
+   "round": 3,
+   "zoneId": "tram_dien",
+   "track": "AIoT",
+   "stage": "BOSS_PRACTICE",
+   "xp": 8
+  }
+ ]
+}

@@ -2,9 +2,11 @@ import { createApp } from './app.js';
 import { config } from './config.js';
 import { connectDb } from './db.js';
 import { assertOtpSenderUsable } from './modules/auth/otp.sender.js';
+import { assertJudgeUsable } from './modules/progress/progress.service.js';
 import { runConsentJobs } from './modules/contestants/contestants.service.js';
 
 assertOtpSenderUsable();
+assertJudgeUsable();
 
 await connectDb(config.mongoUri);
 createApp().listen(config.port, () => {

@@ -39,11 +39,19 @@ npm test                  # test tự mở MongoDB trong bộ nhớ, không cầ
 | `POST /api/admin/arena/:roundNo/control` | Bù giờ, khóa/mở cổng, chuyển đề dự phòng, đổi lịch (Quản trị Hệ thống) |
 | `GET/PUT /api/admin/problems`, `POST .../:id/verify`, `DELETE .../:id` | Ngân hàng đề (Quản trị Đề) |
 | `GET /api/admin/audit-logs` | Nhật ký chỉ ghi thêm (Quản trị Hệ thống) |
+| `POST /api/submissions` | Thí sinh nộp bài (Lab hoặc bài thi). Bài thi chỉ nhận trong giờ mở cổng, cách lần nộp trước của cùng bài 15 giây |
+| `GET /api/submissions?problemId=&mode=` | 20 lần nộp gần nhất của chính mình cho một bài |
+| `GET /api/submissions/:id` | Một lần nộp của chính mình |
+| `PUT /api/drafts/:key` | Lưu bản nháp (code hoặc khối Blockly) |
+| `GET /api/me/progress` | Toàn bộ tiến độ: kết quả bài thi, bài Lab đã giải, mật mã, XP, bản nháp |
+| `POST /api/me/ciphers` | Ghi nhận mật mã cuối chương đã giải |
+| `GET /api/leaderboards/entries` | Công khai: kết quả theo vòng của từng thí sinh, không có thông tin cá nhân |
 
 Token gửi ở header `Authorization: Bearer <token>`. Lỗi trả về dạng `{ "error": { "code", "message", "details" } }`.
 
 ## Chưa có
 
+- Máy chấm cody.ript.vn. Kết quả đúng/sai hiện do trình duyệt chấm rồi gửi lên (`judgedBy: browser`); máy chủ tự tra điểm, tính phạt và giờ nộp. Vì thế máy chủ từ chối khởi động ở production, trừ khi đặt `ALLOW_BROWSER_JUDGE=true` để diễn tập. Danh mục bài dựng sẵn nằm ở `src/modules/progress/catalogue.json`, xuất từ `frontend/src/arena/data/problems.ts`.
 - Bộ gửi OTP và thông báo qua Zalo thật. Hiện chỉ có `OTP_SENDER=console` (in ra log) nên máy chủ từ chối khởi động ở `NODE_ENV=production`.
 - Thư nhắc phụ huynh mới được ghi ra log, chưa gửi email thật.
 - Phân quyền Ban Tổ chức, đề bài, chấm bài, xếp hạng, lan tỏa, khiếu nại, chứng nhận.

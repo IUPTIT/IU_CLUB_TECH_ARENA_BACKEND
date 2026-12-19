@@ -18,4 +18,6 @@ export const config = {
   jwtSecret,
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:3000').split(',').map((s) => s.trim()),
   otpSender: process.env.OTP_SENDER ?? 'console',
+  // Kết quả chấm hiện do trình duyệt gửi lên; máy chấm cody.ript.vn chưa được nối.
+  allowBrowserJudge: process.env.ALLOW_BROWSER_JUDGE === 'true',
 };
