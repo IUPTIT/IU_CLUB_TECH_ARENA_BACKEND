@@ -189,3 +189,16 @@ test('đăng nhập máy khác trong giờ thi ghi SESSION_KICK; ngoài giờ th
   assert.equal(logs.length, 1);
   assert.equal(logs[0].targetId, (await Contestant.findOne({ phone: '0900000209' })).code);
 });
+
+test('bộ câu hỏi Khám phá Ngành: đúng cả 5 câu được 10 XP, chỉ một lần', async () => {
+  const a = await register('0900000390');
+  const send = (answers) => request(app).post('/api/me/career-quiz').set('authorization', `Bearer ${a}`).send({ answers });
+  const miss = await send([1, 0, 2, 0, 0]);
+  assert.deepEqual(miss.body, { passed: false, wrong: [4], xpAwarded: 0 });
+  assert.equal((await send([1, 0, 2, 0, 3])).body.xpAwarded, 10);
+  assert.equal((await send([1, 0, 2, 0, 3])).body.xpAwarded, 0);
+  assert.equal((await send([1, 0])).status, 400);
+  const p = (await request(app).get('/api/me/progress').set('authorization', `Bearer ${a}`)).body;
+  assert.equal(p.xpPoints, 10);
+  assert.equal(p.careerQuizDone, true);
+});

@@ -4,6 +4,7 @@ import { HttpError } from '../../lib/errors.js';
 import { Contestant } from '../contestants/contestant.model.js';
 import { sharePointsByContestant } from '../outreach/outreach.service.js';
 import { Round } from '../rounds/round.model.js';
+import { Reward } from './reward.model.js';
 import { getRound, roundStatus } from '../rounds/rounds.service.js';
 import { Cipher, Draft, Standing, Submission } from './progress.model.js';
 
@@ -152,16 +153,32 @@ export async function solveCipher(contestant, roundNo) {
   await Cipher.updateOne({ contestant: contestant._id, roundNo }, { $setOnInsert: { roundNo } }, { upsert: true });
 }
 
+// Đáp án bộ 5 câu hỏi Khám phá Ngành; câu hỏi nằm ở frontend (src/arena/data/career.ts), giữ cùng thứ tự.
+export const CAREER_QUIZ = { answers: [1, 0, 2, 0, 3], xp: 10 };
+
+/** Chấm bộ câu hỏi Khám phá Ngành. Đúng cả 5 câu thì nhận 10 XP, chỉ một lần. */
+export async function answerCareerQuiz(contestant, answers) {
+  const wrong = CAREER_QUIZ.answers.flatMap((right, i) => (answers[i] === right ? [] : [i]));
+  if (wrong.length > 0) return { passed: false, wrong, xpAwarded: 0 };
+  const res = await Reward.updateOne(
+    { contestant: contestant._id, kind: 'CAREER_QUIZ' },
+    { $setOnInsert: { xp: CAREER_QUIZ.xp } },
+    { upsert: true },
+  );
+  return { passed: true, wrong: [], xpAwarded: res.upsertedCount ? CAREER_QUIZ.xp : 0 };
+}
+
 /** Toàn bộ tiến độ của một thí sinh, để trình duyệt khôi phục khi đổi máy hoặc tải lại trang. */
 export async function progressOf(contestant) {
-  const [standings, drafts, ciphers] = await Promise.all([
+  const [standings, drafts, ciphers, rewards] = await Promise.all([
     Standing.find({ contestant: contestant._id }),
     Draft.find({ contestant: contestant._id }),
     Cipher.find({ contestant: contestant._id }),
+    Reward.find({ contestant: contestant._id }).lean(),
   ]);
   const contestProgress = {};
   const labAcceptedIds = [];
-  let xp = ciphers.length * SUBMIT_RULES.cipherXp;
+  let xp = ciphers.length * SUBMIT_RULES.cipherXp + rewards.reduce((sum, r) => sum + r.xp, 0);
   for (const s of standings) {
     if (s.mode === 'CONTEST') contestProgress[s.problemId] = toPublicStanding(s);
     else if (s.accepted) {
@@ -179,6 +196,7 @@ export async function progressOf(contestant) {
     cluesCount: cluesFrom(standings),
     luckyDrawCode: cluesFrom(standings) >= CLUE_RULES.total ? luckyCodeOf(contestant.code) : null,
     xpPoints: xp,
+    careerQuizDone: rewards.some((r) => r.kind === 'CAREER_QUIZ'),
     codeDrafts,
     blocklyDrafts,
   };
