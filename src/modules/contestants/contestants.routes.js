@@ -6,7 +6,15 @@ import { readToken, signStaffToken } from '../auth/tokens.js';
 import { Staff } from '../staff/staff.model.js';
 import { loginStaff, toPublicStaff } from '../staff/staff.service.js';
 import { COMPANIONS, Contestant } from './contestant.model.js';
-import { confirmConsent, loginWithPassword, registerContestant, resetPassword, toOwnProfile } from './contestants.service.js';
+import {
+  confirmConsent,
+  loginWithPassword,
+  registerContestant,
+  requestPasswordResetByEmail,
+  resetPassword,
+  resetPasswordByEmailToken,
+  toOwnProfile,
+} from './contestants.service.js';
 
 const text = (max) => z.string().trim().min(1, 'Không được để trống.').max(max);
 
@@ -111,6 +119,19 @@ contestantsRouter.post('/auth/password/reset', async (req, res) => {
   const { phone } = readToken(req, 'phone');
   const body = z.object({ password }).parse(req.body);
   const { contestant, sessionToken } = await resetPassword(phone, body.password);
+  res.json({ contestant: toOwnProfile(contestant), sessionToken });
+});
+
+contestantsRouter.post('/auth/password/forgot', async (req, res) => {
+  const { email } = z.object({ email: z.string().trim().toLowerCase().email('Email chưa đúng dạng.').max(200) }).parse(req.body);
+  await requestPasswordResetByEmail(email);
+  // Trả lời giống nhau dù email có hồ sơ hay không.
+  res.status(202).json({ ok: true });
+});
+
+contestantsRouter.post('/auth/password/reset-by-email', async (req, res) => {
+  const body = z.object({ token: z.string().min(20).max(2000), password }).parse(req.body);
+  const { contestant, sessionToken } = await resetPasswordByEmailToken(body.token, body.password);
   res.json({ contestant: toOwnProfile(contestant), sessionToken });
 });
 

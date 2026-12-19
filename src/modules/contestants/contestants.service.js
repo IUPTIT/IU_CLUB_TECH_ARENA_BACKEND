@@ -4,7 +4,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { HttpError } from '../../lib/errors.js';
 import { sendNotice } from '../auth/otp.sender.js';
 import { hashPassword, noteFailedLogin, verifyPassword } from '../../lib/password.js';
-import { signSessionToken } from '../auth/tokens.js';
+import { config } from '../../config.js';
+import { readResetToken, signResetToken, signSessionToken } from '../auth/tokens.js';
 import { School } from '../schools/school.model.js';
 import { Contestant, Counter } from './contestant.model.js';
 
@@ -179,6 +180,33 @@ export async function loginWithPassword(who, password, now = new Date()) {
 export async function resetPassword(phone, password) {
   const contestant = await Contestant.findOne({ phone });
   if (!contestant) throw new HttpError(404, 'NOT_REGISTERED', 'Số này chưa có hồ sơ. Bạn đăng ký trước.');
+  Object.assign(contestant, await hashPassword(password), { failedLogins: 0, lockedUntil: null });
+  return { contestant, sessionToken: await openSession(contestant) };
+}
+
+export const RESET_RULES = { resendSeconds: 60 };
+const passwordMark = (c) => createHash('sha256').update(String(c.passwordHash ?? '')).digest('hex').slice(0, 16);
+
+/**
+ * Quên mật khẩu qua email: gửi đường dẫn đặt lại tới email đã đăng ký.
+ * Không báo email có tồn tại hay không, và không gửi dồn dập hơn một thư mỗi phút.
+ */
+export async function requestPasswordResetByEmail(email, now = new Date()) {
+  const contestant = await Contestant.findOne({ email: email.toLowerCase() });
+  if (!contestant) return;
+  if (contestant.resetMailSentAt && now - contestant.resetMailSentAt < RESET_RULES.resendSeconds * 1000) return;
+  contestant.resetMailSentAt = now;
+  await contestant.save();
+  const token = signResetToken(contestant._id, passwordMark(contestant));
+  await sendNotice({ kind: 'password_reset', to: contestant.email, link: `${config.frontendUrl}/dat-lai-mat-khau?token=${token}` });
+}
+
+export async function resetPasswordByEmailToken(token, password) {
+  const payload = readResetToken(token);
+  const contestant = await Contestant.findById(payload.sub).catch(() => null);
+  if (!contestant || payload.pwm !== passwordMark(contestant)) {
+    throw new HttpError(400, 'RESET_LINK_INVALID', 'Đường dẫn đặt lại mật khẩu đã được dùng hoặc không còn hiệu lực. Bạn yêu cầu gửi lại.');
+  }
   Object.assign(contestant, await hashPassword(password), { failedLogins: 0, lockedUntil: null });
   return { contestant, sessionToken: await openSession(contestant) };
 }

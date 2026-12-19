@@ -40,6 +40,8 @@ const contestantSchema = new mongoose.Schema(
     sessionId: { type: String, default: null },
     passwordHash: { type: String, default: null },
     passwordSalt: { type: String, default: null },
+    // Lần gần nhất gửi thư đặt lại mật khẩu, để không gửi dồn dập.
+    resetMailSentAt: { type: Date, default: null },
     failedLogins: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
   },
