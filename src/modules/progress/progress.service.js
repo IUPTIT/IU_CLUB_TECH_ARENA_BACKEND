@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { config } from '../../config.js';
 import { HttpError } from '../../lib/errors.js';
 import { Contestant } from '../contestants/contestant.model.js';
+import { sharePointsByContestant } from '../outreach/outreach.service.js';
 import { getRound, roundStatus } from '../rounds/rounds.service.js';
 import { Cipher, Draft, Standing, Submission } from './progress.model.js';
 
@@ -215,6 +216,7 @@ export async function leaderboardEntries(now = new Date()) {
     else e.aiot[s.roundNo] += s.points;
     e.lastAccept[s.roundNo] = Math.max(e.lastAccept[s.roundNo], s.penaltyMinutes - s.wrongAttempts * SUBMIT_RULES.wrongPenaltyMinutes);
   }
+  const shares = await sharePointsByContestant();
   const people = await Contestant.find({ _id: { $in: [...byContestant.keys()] }, role: 'contestant' })
     .select('code nickname province school grade companion')
     .lean();
@@ -231,6 +233,7 @@ export async function leaderboardEntries(now = new Date()) {
         grade: c.grade,
         companion: c.companion,
         roundCodeScores: e.code,
+        roundShareScores: shares.get(String(c._id)) ?? zero(),
         roundPenalties: e.penalty,
         roundBossSolved: e.boss,
         roundUduScores: e.udu,
