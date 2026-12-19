@@ -1,3 +1,5 @@
+import { AuditLog } from '../admin/audit.model.js';
+import { listRounds } from '../rounds/rounds.service.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { HttpError } from '../../lib/errors.js';
 import { sendNotice } from '../auth/otp.sender.js';
@@ -57,9 +59,27 @@ export function toOwnProfile(c) {
   };
 }
 
-async function openSession(contestant) {
+/**
+ * Mở phiên mới, phiên cũ hết hiệu lực. Nếu đang trong giờ thi mà tài khoản còn phiên ở máy khác
+ * thì ghi một dòng SESSION_KICK vào nhật ký để Ban Tổ chức đối chiếu khi cần.
+ */
+async function openSession(contestant, now = new Date()) {
+  const hadSession = Boolean(contestant.sessionId);
   contestant.sessionId = randomUUID();
   await contestant.save();
+  if (hadSession) {
+    const live = (await listRounds(now)).find((r) => r.status === 'OPEN' || r.status === 'LOCKED');
+    if (live) {
+      await AuditLog.create({
+        actorEmail: 'he-thong',
+        actorRole: 'system',
+        action: 'SESSION_KICK',
+        targetType: 'contestant',
+        targetId: contestant.code,
+        reason: `Đăng nhập ở máy khác trong giờ thi Vòng ${live.roundNo}; phiên cũ bị đóng.`,
+      });
+    }
+  }
   return signSessionToken({ contestantId: contestant._id, sessionId: contestant.sessionId, role: contestant.role });
 }
 
