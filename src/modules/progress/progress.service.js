@@ -153,6 +153,48 @@ export async function solveCipher(contestant, roundNo) {
   await Cipher.updateOne({ contestant: contestant._id, roundNo }, { $setOnInsert: { roundNo } }, { upsert: true });
 }
 
+/**
+ * Tính lại điểm một bài thi cho mọi thí sinh từ nhật ký bài nộp: số lần sai trước lần đúng đầu tiên,
+ * điểm theo danh mục bài hiện tại, phạt theo giờ mở đề hiện tại. Kết quả đúng/sai của từng lần nộp giữ nguyên
+ * (chấm lại bằng bộ test mới cần máy chấm cody.ript.vn).
+ */
+export async function recalculateProblem(problemId) {
+  const problem = CONTEST.get(problemId);
+  if (!problem) return null;
+  const round = await getRound(problem.round);
+  const subs = await Submission.find({ problemId, mode: 'CONTEST' }).sort({ submittedAt: 1 }).lean();
+  const byContestant = new Map();
+  for (const s of subs) {
+    const id = String(s.contestant);
+    if (!byContestant.has(id)) byContestant.set(id, []);
+    byContestant.get(id).push(s);
+  }
+  let changed = 0;
+  for (const [contestant, list] of byContestant) {
+    const firstAc = list.find((s) => s.verdict === 'AC');
+    const before = firstAc ? list.filter((s) => s.submittedAt < firstAc.submittedAt) : list;
+    const wrongAttempts = before.filter((s) => s.verdict !== 'AC' && s.verdict !== 'CE').length;
+    const next = {
+      accepted: Boolean(firstAc),
+      acceptedAt: firstAc?.submittedAt ?? null,
+      wrongAttempts,
+      points: firstAc ? problem.points : 0,
+      penaltyMinutes: firstAc
+        ? Math.max(0, Math.floor((firstAc.submittedAt - round.startsAt) / 60000)) + wrongAttempts * SUBMIT_RULES.wrongPenaltyMinutes
+        : 0,
+    };
+    const standing = await Standing.findOne({ contestant, problemId, mode: 'CONTEST' });
+    if (!standing) continue;
+    const same = ['accepted', 'wrongAttempts', 'points', 'penaltyMinutes'].every((k) => standing[k] === next[k]);
+    if (same) continue;
+    Object.assign(standing, next);
+    await standing.save();
+    changed += 1;
+  }
+  boardCache.at = 0;
+  return { problemId, contestants: byContestant.size, submissions: subs.length, changed };
+}
+
 // Đáp án bộ 5 câu hỏi Khám phá Ngành; câu hỏi nằm ở frontend (src/arena/data/career.ts), giữ cùng thứ tự.
 export const CAREER_QUIZ = { answers: [1, 0, 2, 0, 3], xp: 10 };
 

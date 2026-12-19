@@ -10,6 +10,7 @@ import { contestantsRouter } from './modules/contestants/contestants.routes.js';
 import { outreachRouter } from './modules/outreach/outreach.routes.js';
 import { progressRouter } from './modules/progress/progress.routes.js';
 import { certificatesRouter } from './modules/certificates/certificates.routes.js';
+import { opsRouter } from './modules/ops/ops.routes.js';
 import { publicationRouter } from './modules/publication/publication.routes.js';
 import { roundsRouter } from './modules/rounds/rounds.routes.js';
 import { schoolsRouter } from './modules/schools/schools.routes.js';
@@ -36,6 +37,7 @@ export function createApp() {
   app.use('/api', outreachRouter);
   app.use('/api', publicationRouter);
   app.use('/api', certificatesRouter);
+  app.use('/api', opsRouter);
 
   app.use(notFound);
   app.use(errorHandler);
