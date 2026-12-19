@@ -22,6 +22,8 @@ export const config = {
   zalo: {
     accessToken: process.env.ZALO_ACCESS_TOKEN ?? '',
     otpTemplateId: process.env.ZALO_OTP_TEMPLATE_ID ?? '',
+    // Mẫu tin xin phụ huynh đồng ý, tham số "student_name" và "token".
+    consentTemplateId: process.env.ZALO_CONSENT_TEMPLATE_ID ?? '',
   },
   emailSender: process.env.EMAIL_SENDER ?? (process.env.OTP_SENDER === 'memory' ? 'memory' : 'console'),
   smtp: {

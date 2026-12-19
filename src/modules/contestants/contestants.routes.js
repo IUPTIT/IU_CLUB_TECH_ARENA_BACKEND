@@ -8,6 +8,7 @@ import { loginStaff, toPublicStaff } from '../staff/staff.service.js';
 import { COMPANIONS, Contestant } from './contestant.model.js';
 import {
   confirmConsent,
+  resendConsentLink,
   loginWithPassword,
   registerContestant,
   requestPasswordResetByEmail,
@@ -46,6 +47,10 @@ const registerBody = z
     companion: z.enum(COMPANIONS, { message: 'Bạn chọn một trong bốn bạn đồng hành.' }),
     acceptedTerms: z.literal(true, { message: 'Bạn cần đồng ý với Thể lệ cuộc thi.' }),
     guardianName: z.string().trim().max(80).optional(),
+    guardianEmail: z
+      .union([z.literal(''), z.email('Email của phụ huynh chưa đúng định dạng.').max(120)])
+      .optional()
+      .transform((v) => (v ? v.toLowerCase() : undefined)),
     guardianPhone: z
       .string()
       .optional()
@@ -89,8 +94,8 @@ export const contestantsRouter = Router();
 
 contestantsRouter.post('/contestants', async (req, res) => {
   const { phone } = readToken(req, 'phone');
-  const { contestant, sessionToken } = await registerContestant(phone, registerBody.parse(req.body));
-  res.status(201).json({ contestant: toOwnProfile(contestant), sessionToken });
+  const { contestant, sessionToken, consentChannels } = await registerContestant(phone, registerBody.parse(req.body));
+  res.status(201).json({ contestant: toOwnProfile(contestant), sessionToken, consentChannels });
 });
 
 /**
@@ -143,6 +148,11 @@ contestantsRouter.patch('/me', requireSession, async (req, res) => {
   Object.assign(req.contestant, patchBody.parse(req.body));
   await req.contestant.save();
   res.json({ contestant: toOwnProfile(req.contestant) });
+});
+
+/** Thí sinh dưới 16 tuổi xin gửi lại đường dẫn đồng ý cho phụ huynh. `channels` rỗng nghĩa là chưa kênh nào gửi được. */
+contestantsRouter.post('/me/consent/resend', requireSession, async (req, res) => {
+  res.json({ channels: await resendConsentLink(req.contestant) });
 });
 
 contestantsRouter.post('/consent/confirm', async (req, res) => {
