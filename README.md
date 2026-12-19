@@ -62,6 +62,7 @@ npm test                  # test tự mở MongoDB trong bộ nhớ, không cầ
 | `POST /api/me/career-quiz` | Chấm bộ 5 câu hỏi Khám phá Ngành; đúng cả 5 được 10 XP, một lần |
 | `POST /api/auth/password/forgot` | Gửi email đặt lại mật khẩu (luôn trả 202, không lộ email có tồn tại hay không) |
 | `POST /api/auth/password/reset-by-email` | Đặt mật khẩu mới bằng mã trong email (dùng một lần, hết hạn theo cấu hình) |
+| `POST /api/me/consent/resend` | Thí sinh dưới 16 tuổi gửi lại đường dẫn đồng ý cho phụ huynh (10 phút một lần); `channels` rỗng nghĩa là chưa kênh nào gửi được |
 | `PUT /api/outreach/:id/image` | Thí sinh tải ảnh minh chứng (PNG/JPG/WebP, tối đa 3 MB) |
 | `GET /api/admin/outreach/:id/image` | Giám khảo, Điều phối xem ảnh minh chứng |
 | `GET /api/admin/system/health` | Quản trị Hệ thống: cơ sở dữ liệu, số bài nộp theo phút, hàng đợi, bản sao lưu |
@@ -99,6 +100,7 @@ Mọi thao tác quản trị đều bắt buộc gửi `reason` và được ghi
 | --- | --- |
 | `OTP_SENDER` | `console` (ghi log), `memory` (test) hoặc `zalo`. Production bắt buộc `zalo` |
 | `ZALO_ACCESS_TOKEN`, `ZALO_OTP_TEMPLATE_ID` | Mã truy cập Zalo OA và mã mẫu tin ZNS. Mã truy cập hết hạn sau khoảng 25 giờ; hệ thống chưa tự làm mới |
+| `ZALO_CONSENT_TEMPLATE_ID` | Mẫu tin ZNS xin phụ huynh đồng ý (tham số `student_name`, `token`). Để trống thì chỉ gửi bằng email của phụ huynh |
 | `EMAIL_SENDER` | `console`, `memory` hoặc `smtp`. Production bắt buộc `smtp` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Hộp thư gửi đi |
 | `FRONTEND_URL` | Địa chỉ web, dùng để tạo đường dẫn trong email |

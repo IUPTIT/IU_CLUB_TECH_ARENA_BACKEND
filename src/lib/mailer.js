@@ -44,6 +44,10 @@ const TEMPLATES = {
     subject: `Trả lời khiếu nại Vòng ${n.roundNo}`,
     text: `Chào bạn,\n\nBan Tổ chức đã xử lý khiếu nại Vòng ${n.roundNo} của bạn.\nKết quả: ${n.status === 'RESOLVED' ? 'Đã giải quyết' : 'Không chấp nhận'}.\nNội dung trả lời: ${n.note}\n\nBạn xem lại ở trang Bảng xếp hạng, mục Khiếu nại.${SIGN}`,
   }),
+  guardian_consent: (n) => ({
+    subject: `Xin phụ huynh đồng ý cho ${n.contestant} dự thi RIPT Tech Arena`,
+    text: `Kính gửi phụ huynh,\n\n${n.contestant} đã đăng ký dự thi RIPT Tech Arena 2026–2027, cuộc thi lập trình trực tuyến miễn phí cho học sinh lớp 10–12. Vì em chưa đủ 16 tuổi, Ban Tổ chức cần phụ huynh đồng ý trước khi em vào thi.\n\nPhụ huynh mở đường dẫn dưới đây để xem thông tin và bấm đồng ý:\n${n.link}\n\nNếu trong 7 ngày chưa có xác nhận, hồ sơ của em sẽ bị xóa. Nếu phụ huynh không biết về việc đăng ký này, xin bỏ qua thư.${SIGN}`,
+  }),
   consent_reminder: (n) => ({
     subject: 'Nhắc nộp xác nhận của phụ huynh',
     text: `Chào ${n.contestant},\n\nHồ sơ dự thi của bạn chưa có xác nhận đồng ý của phụ huynh. Hồ sơ sẽ bị xóa sau ngày ${day(n.deadline)} nếu chưa được xác nhận. Bạn nhắc phụ huynh mở đường dẫn đã gửi qua Zalo.${SIGN}`,

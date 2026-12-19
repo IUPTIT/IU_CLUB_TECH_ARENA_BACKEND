@@ -22,7 +22,7 @@ const contestantSchema = new mongoose.Schema(
     className: { type: String, required: true },
     companion: { type: String, enum: COMPANIONS, required: true },
     acceptedTermsAt: { type: Date, required: true },
-    guardian: { name: { type: String, default: '' }, phone: { type: String, default: '' } },
+    guardian: { name: { type: String, default: '' }, phone: { type: String, default: '' }, email: { type: String, default: '' } },
     // Dưới 16 tuổi: phải có đồng ý của phụ huynh mới được thi.
     consent: {
       status: { type: String, enum: ['not_required', 'pending', 'confirmed', 'rejected'], required: true },
@@ -33,6 +33,8 @@ const contestantSchema = new mongoose.Schema(
       purgeAt: { type: Date, default: null },
       reminderAt: { type: Date, default: null },
       reminderSentAt: { type: Date, default: null },
+      // Lần gần nhất gửi đường dẫn xin đồng ý, để thí sinh không bấm gửi lại dồn dập.
+      linkSentAt: { type: Date, default: null },
       confirmedAt: { type: Date, default: null },
     },
     // Từ 16 đến dưới 18 tuổi: người đại diện xác nhận trước khi công khai hình ảnh hoặc nhận thưởng.

@@ -102,3 +102,57 @@ test('bộ gửi Zalo ZNS: gửi đúng dạng số và mẫu tin; Zalo từ ch�
     Object.assign(config, { otpSender: saved.sender, zalo: saved.zalo });
   }
 });
+
+test('phụ huynh nhận đường dẫn đồng ý qua email; thí sinh gửi lại được sau 10 phút và đường dẫn cũ hết hiệu lực', async () => {
+  const { outbox } = await import('../src/modules/auth/otp.sender.js');
+  const { Contestant } = await import('../src/modules/contestants/contestant.model.js');
+  outbox.length = 0;
+  const body = (extra) => ({
+    fullName: 'Lê Minh Nhỏ', password: 'mat-khau-cu-123', birthDate: `${new Date().getUTCFullYear() - 15}-06-01`,
+    email: 'nho@example.edu.vn', province: 'Hà Nội', schoolId: 'hn-cva', grade: 10, className: '10A1', companion: 'byte',
+    acceptedTerms: true, guardianName: 'Lê Văn Bố', guardianPhone: '0911000001', ...extra,
+  });
+  const post = (extra) => request(app).post('/api/contestants').set('authorization', `Bearer ${signPhoneToken('0900000603')}`).send(body(extra));
+
+  assert.equal((await post({ guardianEmail: 'khong-phai-email' })).status, 400);
+  assert.equal((await post({ guardianEmail: 'NHO@example.edu.vn' })).body.error.code, 'GUARDIAN_EMAIL_SAME');
+  const made = await post({ guardianEmail: 'Bo@Example.com' });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  assert.deepEqual(made.body.consentChannels, ['email']);
+  assert.equal(made.body.contestant.guardian.email, 'bo@example.com');
+  assert.equal(mailbox.length, 1);
+  assert.equal(mailbox[0].to, 'bo@example.com');
+  assert.match(mailbox[0].text, /Lê Minh Nhỏ/);
+  const firstToken = mailbox[0].text.match(/xac-nhan-phu-huynh\?token=([\w-]+)/)[1];
+  assert.equal(outbox.at(-1).token, firstToken);
+
+  const mine = { authorization: `Bearer ${made.body.sessionToken}` };
+  const resend = () => request(app).post('/api/me/consent/resend').set(mine);
+  const early = await resend();
+  assert.equal(early.status, 429);
+  assert.ok(early.body.error.details.retryIn > 500);
+  await Contestant.updateOne({ phone: '0900000603' }, { 'consent.linkSentAt': new Date(Date.now() - 11 * 60000) });
+  const again = await resend();
+  assert.equal(again.status, 200, JSON.stringify(again.body));
+  assert.deepEqual(again.body.channels, ['email']);
+  const secondToken = mailbox[1].text.match(/token=([\w-]+)/)[1];
+  assert.notEqual(secondToken, firstToken);
+
+  const confirm = (token) => request(app).post('/api/consent/confirm').send({ token });
+  assert.equal((await confirm(firstToken)).status, 404);
+  assert.equal((await confirm(secondToken)).status, 200);
+  assert.equal((await request(app).get('/api/me').set(mine)).body.contestant.canCompete, true);
+  await Contestant.updateOne({ phone: '0900000603' }, { 'consent.linkSentAt': null });
+  assert.equal((await resend()).status, 409);
+});
+
+test('không có email phụ huynh và chưa bật mẫu tin Zalo: báo rõ là chưa kênh nào gửi được', async () => {
+  const res = await request(app).post('/api/contestants').set('authorization', `Bearer ${signPhoneToken('0900000604')}`).send({
+    fullName: 'Lê Minh Bé', password: 'mat-khau-cu-123', birthDate: `${new Date().getUTCFullYear() - 15}-06-01`,
+    email: 'be@example.edu.vn', province: 'Hà Nội', schoolId: 'hn-cva', grade: 10, className: '10A1', companion: 'byte',
+    acceptedTerms: true, guardianName: 'Lê Văn Bố', guardianPhone: '0911000002',
+  });
+  assert.equal(res.status, 201);
+  assert.deepEqual(res.body.consentChannels, []);
+  assert.equal(mailbox.length, 0);
+});

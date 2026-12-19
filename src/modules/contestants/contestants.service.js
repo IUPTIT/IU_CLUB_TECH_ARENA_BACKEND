@@ -2,7 +2,7 @@ import { AuditLog } from '../admin/audit.model.js';
 import { listRounds } from '../rounds/rounds.service.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { HttpError } from '../../lib/errors.js';
-import { sendNotice } from '../auth/otp.sender.js';
+import { sendGuardianConsent, sendNotice } from '../auth/otp.sender.js';
 import { hashPassword, noteFailedLogin, verifyPassword } from '../../lib/password.js';
 import { config } from '../../config.js';
 import { readResetToken, signResetToken, signSessionToken } from '../auth/tokens.js';
@@ -10,7 +10,7 @@ import { School } from '../schools/school.model.js';
 import { Contestant, Counter } from './contestant.model.js';
 
 const HOUR = 60 * 60 * 1000;
-export const CONSENT_RULES = { purgeAfterHours: 168, remindAfterHours: 144 };
+export const CONSENT_RULES = { purgeAfterHours: 168, remindAfterHours: 144, resendGapMinutes: 10 };
 
 const VN_OFFSET_MS = 7 * HOUR;
 
@@ -51,7 +51,8 @@ export function toOwnProfile(c) {
     grade: c.grade,
     className: c.className,
     companion: c.companion,
-    guardian: c.consent.status === 'not_required' ? null : { name: c.guardian.name, phone: c.guardian.phone },
+    guardian:
+      c.consent.status === 'not_required' ? null : { name: c.guardian.name, phone: c.guardian.phone, email: c.guardian.email || null },
     consentStatus: c.consent.status,
     consentDeadline: ['pending', 'rejected'].includes(c.consent.status) ? c.consent.purgeAt : null,
     consentRejectionReason: c.consent.status === 'rejected' ? c.consent.rejectionReason : null,
@@ -93,6 +94,9 @@ export async function registerContestant(phone, input, now = new Date()) {
   if (needsConsent && !(input.guardianName && input.guardianPhone)) {
     throw new HttpError(400, 'GUARDIAN_REQUIRED', 'Bạn dưới 16 tuổi nên cần họ tên và số điện thoại của phụ huynh.');
   }
+  if (needsConsent && input.guardianEmail && input.guardianEmail === input.email) {
+    throw new HttpError(400, 'GUARDIAN_EMAIL_SAME', 'Email của phụ huynh phải khác email của bạn.');
+  }
   if (needsConsent && input.guardianPhone === phone) {
     throw new HttpError(400, 'GUARDIAN_PHONE_SAME', 'Số của phụ huynh phải khác số Zalo của bạn.');
   }
@@ -129,11 +133,12 @@ export async function registerContestant(phone, input, now = new Date()) {
       className: input.className,
       companion: input.companion,
       acceptedTermsAt: now,
-      guardian: needsConsent ? { name: input.guardianName, phone: input.guardianPhone } : {},
+      guardian: needsConsent ? { name: input.guardianName, phone: input.guardianPhone, email: input.guardianEmail ?? '' } : {},
       consent: needsConsent
         ? {
             status: 'pending',
             tokenHash: hashToken(consentToken),
+            linkSentAt: now,
             purgeAt: new Date(now.getTime() + CONSENT_RULES.purgeAfterHours * HOUR),
             reminderAt: new Date(now.getTime() + CONSENT_RULES.remindAfterHours * HOUR),
           }
@@ -151,10 +156,35 @@ export async function registerContestant(phone, input, now = new Date()) {
     throw err;
   }
 
-  if (needsConsent) {
-    await sendNotice({ kind: 'guardian_consent', phone: input.guardianPhone, contestant: contestant.fullName, token: consentToken });
+  const consentChannels = needsConsent ? await sendConsentLink(contestant, consentToken) : [];
+  return { contestant, sessionToken: await openSession(contestant), consentChannels };
+}
+
+const sendConsentLink = (contestant, token) =>
+  sendGuardianConsent({
+    phone: contestant.guardian.phone,
+    email: contestant.guardian.email,
+    contestant: contestant.fullName,
+    token,
+    link: `${config.frontendUrl}/xac-nhan-phu-huynh?token=${token}`,
+  });
+
+/** Thí sinh xin gửi lại đường dẫn cho phụ huynh. Đường dẫn cũ hết hiệu lực; hạn 7 ngày không đổi. */
+export async function resendConsentLink(contestant, now = new Date()) {
+  if (contestant.consent.status !== 'pending') {
+    throw new HttpError(409, 'CONSENT_NOT_PENDING', 'Hồ sơ của bạn không có phiếu đồng ý đang chờ phụ huynh xác nhận.');
   }
-  return { contestant, sessionToken: await openSession(contestant) };
+  const last = contestant.consent.linkSentAt;
+  const wait = last ? CONSENT_RULES.resendGapMinutes * 60 - (now - last) / 1000 : 0;
+  if (wait > 0) {
+    const retryIn = Math.ceil(wait);
+    throw new HttpError(429, 'RATE_LIMITED', `Đường dẫn vừa được gửi. Bạn chờ ${Math.ceil(retryIn / 60)} phút nữa rồi gửi lại.`, { retryIn });
+  }
+  const token = randomBytes(24).toString('base64url');
+  contestant.consent.tokenHash = hashToken(token);
+  contestant.consent.linkSentAt = now;
+  await contestant.save();
+  return sendConsentLink(contestant, token);
 }
 
 /** Tìm theo { phone } hoặc { email }. Sai tài khoản và sai mật khẩu trả cùng một câu, để không lộ tài khoản nào đã đăng ký. */

@@ -54,6 +54,50 @@ export async function sendOtp(phone, code) {
   await send(phone, code);
 }
 
+/** Gửi một tin ZNS theo mẫu. Trả về true nếu Zalo nhận. */
+async function sendZns(phone, templateId, data, tag) {
+  const res = await fetch(ZNS_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', access_token: config.zalo.accessToken },
+    body: JSON.stringify({ phone: `84${phone.replace(/^0/, '')}`, template_id: templateId, template_data: data, tracking_id: `${tag}-${Date.now()}` }),
+    signal: AbortSignal.timeout(8000),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.error !== 0) {
+    console.error(`[ZNS] gửi ${tag} thất bại: HTTP ${res.status}, mã lỗi ${body.error ?? '?'} ${body.message ?? ''}`);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Gửi đường dẫn xin đồng ý tới phụ huynh qua mọi kênh đang bật: tin Zalo ZNS tới số của phụ huynh
+ * (cần ZALO_CONSENT_TEMPLATE_ID) và email của phụ huynh (nếu thí sinh có nhập).
+ * Trả về danh sách kênh đã gửi được; rỗng nghĩa là chưa có tin nào tới phụ huynh.
+ * Một kênh hỏng không làm hỏng việc đăng ký: lỗi được ghi log, Ban Tổ chức vẫn duyệt tay được.
+ */
+export async function sendGuardianConsent({ phone, email, contestant, token, link }) {
+  const channels = [];
+  if (config.otpSender === 'zalo' && config.zalo.consentTemplateId) {
+    const ok = await sendZns(phone, config.zalo.consentTemplateId, { student_name: contestant, token }, 'consent').catch((err) => {
+      console.error(`[ZNS] gửi consent lỗi: ${err.message}`);
+      return false;
+    });
+    if (ok) channels.push('zalo');
+  }
+  if (email) {
+    const ok = await sendMail({ kind: 'guardian_consent', to: email, contestant, link }).catch((err) => {
+      console.error(`[EMAIL] gửi thư xin đồng ý lỗi: ${err.message}`);
+      return false;
+    });
+    // Bộ gửi console chỉ in ra log, không tính là đã tới tay phụ huynh.
+    if (ok && config.emailSender !== 'console') channels.push('email');
+  }
+  if (config.otpSender === 'memory') outbox.push({ kind: 'guardian_consent', phone, email, contestant, token, link });
+  else if (channels.length === 0) console.log(`[XIN ĐỒNG Ý] chưa có kênh gửi cho phụ huynh của ${contestant}: ${link}`);
+  return channels;
+}
+
 const notices = {
   console: async (notice) => {
     console.log(`[THÔNG BÁO] ${JSON.stringify(notice)}`);
