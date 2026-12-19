@@ -10,8 +10,7 @@ import {
   progressOf,
   saveDraft,
   solveCipher,
-  submit,
-} from './progress.service.js';
+  submit, answerCareerQuiz } from './progress.service.js';
 
 const problemId = z.string().trim().min(1).max(60);
 const mode = z.enum(MODES);
@@ -40,6 +39,11 @@ progressRouter.post('/me/ciphers', requireSession, async (req, res) => {
   const { roundNo } = z.object({ roundNo: z.union([z.literal(1), z.literal(2), z.literal(3)]) }).parse(req.body);
   await solveCipher(req.contestant, roundNo);
   res.status(204).end();
+});
+
+progressRouter.post('/me/career-quiz', requireSession, async (req, res) => {
+  const { answers } = z.object({ answers: z.array(z.number().int().min(0).max(3)).length(5) }).parse(req.body);
+  res.json(await answerCareerQuiz(req.contestant, answers));
 });
 
 progressRouter.put('/drafts/:key', requireSession, async (req, res) => {
