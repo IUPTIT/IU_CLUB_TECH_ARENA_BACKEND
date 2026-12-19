@@ -1,8 +1,10 @@
+import { createHash, randomInt } from 'node:crypto';
 import { HttpError } from '../../lib/errors.js';
+import { getFile, putFile } from '../../lib/storage.js';
 import { Contestant } from '../contestants/contestant.model.js';
 import { OutreachProof } from './outreach.model.js';
 
-export const OUTREACH_RULES = { capPerRound: 10, minViewpointWords: 150, points: { SHARE_5: 5, VIEWPOINT_10: 10 } };
+export const OUTREACH_RULES = { samplePercent: 10, maxImageBytes: 3 * 1024 * 1024, capPerRound: 10, minViewpointWords: 150, points: { SHARE_5: 5, VIEWPOINT_10: 10 } };
 const LIVE = ['PENDING', 'APPROVED'];
 
 /** Bỏ giao thức, www, tham số theo dõi và dấu gạch cuối, để cùng một bài viết không nộp được hai lần. */
@@ -21,6 +23,7 @@ const toOwn = (p) => ({
   proofType: p.proofType,
   publicUrl: p.publicUrl,
   imageName: p.imageName,
+  imageStored: Boolean(p.imageType),
   contentText: p.contentText,
   status: p.status,
   pointsAwarded: p.pointsAwarded,
@@ -86,8 +89,10 @@ export async function myProofs(contestant) {
 }
 
 /** Dòng cho Giám khảo: có mã dự thi, biệt danh và trường; không có số điện thoại, email, ngày sinh. */
-export async function listForReview({ status, roundNo, page, pageSize }) {
+export async function listForReview({ status, roundNo, secondCheck, page, pageSize }) {
   const filter = {};
+  // Hàng đợi kiểm tra lần 2: bài đã duyệt, được chọn mẫu, chưa ai kiểm tra.
+  if (secondCheck) Object.assign(filter, { status: 'APPROVED', sampled: true, secondCheckedBy: '' });
   if (status) filter.status = status;
   if (roundNo) filter.roundNo = roundNo;
   const [total, rows] = await Promise.all([
@@ -102,7 +107,8 @@ export async function listForReview({ status, roundNo, page, pageSize }) {
     total,
     proofs: rows.map((p) => ({
       ...toOwn(p),
-      hasImage: Boolean(p.imageHash),
+      hasImage: Boolean(p.imageType),
+      sampled: p.sampled,
       reviewedBy: p.reviewedBy,
       secondCheckedBy: p.secondCheckedBy,
       contestant: p.contestant
@@ -111,6 +117,42 @@ export async function listForReview({ status, roundNo, page, pageSize }) {
     })),
   };
 }
+
+const MAGIC = [
+  ['png', (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))],
+  ['jpg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
+  ['webp', (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP'],
+];
+const imageKey = (p) => `proofs/${p._id}.${p.imageType}`;
+
+/** Lưu ảnh chụp bài chia sẻ. Ảnh phải khớp mã băm đã khai lúc nộp, nên không tráo được ảnh khác vào. */
+export async function saveProofImage(contestant, id, buffer) {
+  const proof = await OutreachProof.findOne({ _id: id, contestant: contestant._id }).catch(() => null);
+  if (!proof) throw new HttpError(404, 'PROOF_NOT_FOUND', 'Không có minh chứng này.');
+  if (proof.status !== 'PENDING') throw new HttpError(409, 'ALREADY_REVIEWED', 'Minh chứng đã được xử lý, không đổi ảnh được.');
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) throw new HttpError(400, 'IMAGE_REQUIRED', 'Chưa có ảnh. Chỉ nhận ảnh PNG, JPG hoặc WebP.');
+  const type = MAGIC.find(([, test]) => test(buffer))?.[0];
+  if (!type) throw new HttpError(400, 'BAD_IMAGE', 'Tệp không phải ảnh PNG, JPG hoặc WebP.');
+  if (createHash('sha256').update(buffer).digest('hex') !== proof.imageHash) {
+    throw new HttpError(400, 'IMAGE_MISMATCH', 'Ảnh tải lên không khớp với ảnh đã khai lúc nộp minh chứng.');
+  }
+  proof.imageType = type;
+  await putFile(imageKey(proof), buffer);
+  await proof.save();
+  return toOwn(proof);
+}
+
+/** Ảnh cho người duyệt xem. */
+export async function readProofImage(id) {
+  const proof = await OutreachProof.findById(id).catch(() => null);
+  const data = proof?.imageType ? await getFile(imageKey(proof)) : null;
+  if (!data) throw new HttpError(404, 'IMAGE_NOT_FOUND', 'Minh chứng này không có ảnh trên máy chủ.');
+  return { data, contentType: { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[proof.imageType] };
+}
+
+// Tách ra để test thay được.
+export const sampling = { pick: () => randomInt(100) < OUTREACH_RULES.samplePercent };
+const pickSample = () => sampling.pick();
 
 /**
  * Duyệt, từ chối, hoặc hủy điểm khi kiểm tra lần 2. Trả về { before, after, proof } để ghi nhật ký.
@@ -121,7 +163,11 @@ export async function reviewProof(id, action, note, staffEmail) {
   if (!proof) throw new HttpError(404, 'PROOF_NOT_FOUND', 'Không có minh chứng này.');
   const before = { status: proof.status, pointsAwarded: proof.pointsAwarded };
 
-  if (action === 'REVOKE_SECOND_CHECK') {
+  if (action === 'CONFIRM_SECOND_CHECK') {
+    if (proof.status !== 'APPROVED') throw new HttpError(409, 'NOT_APPROVED', 'Chỉ kiểm tra lần 2 với minh chứng đã duyệt.');
+    if (proof.secondCheckedBy) throw new HttpError(409, 'ALREADY_CHECKED', 'Minh chứng này đã được kiểm tra lần 2.');
+    proof.secondCheckedBy = staffEmail;
+  } else if (action === 'REVOKE_SECOND_CHECK') {
     if (proof.status !== 'APPROVED') throw new HttpError(409, 'NOT_APPROVED', 'Chỉ hủy điểm được với minh chứng đã duyệt.');
     proof.status = 'REVOKED_SECOND_CHECK';
     proof.pointsAwarded = 0;
@@ -136,6 +182,8 @@ export async function reviewProof(id, action, note, staffEmail) {
       // Điểm chỉ nhận 0, 5 hoặc 10: lấy mức cao nhất còn vừa trần của vòng.
       const want = OUTREACH_RULES.points[proof.proofType];
       proof.pointsAwarded = want <= room ? want : room >= 5 ? 5 : 0;
+      // Đối soát ngẫu nhiên: 10% bài đã duyệt vào hàng đợi kiểm tra lần 2 của Điều phối.
+      proof.sampled = pickSample();
     } else {
       proof.status = 'REJECTED';
       proof.pointsAwarded = 0;
