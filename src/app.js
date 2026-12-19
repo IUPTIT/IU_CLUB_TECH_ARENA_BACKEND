@@ -7,6 +7,7 @@ import { errorHandler, notFound } from './lib/errors.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { contestantsRouter } from './modules/contestants/contestants.routes.js';
+import { outreachRouter } from './modules/outreach/outreach.routes.js';
 import { progressRouter } from './modules/progress/progress.routes.js';
 import { roundsRouter } from './modules/rounds/rounds.routes.js';
 import { schoolsRouter } from './modules/schools/schools.routes.js';
@@ -30,6 +31,7 @@ export function createApp() {
   app.use('/api', roundsRouter);
   app.use('/api', adminRouter);
   app.use('/api', progressRouter);
+  app.use('/api', outreachRouter);
 
   app.use(notFound);
   app.use(errorHandler);

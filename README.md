@@ -46,6 +46,9 @@ npm test                  # test tự mở MongoDB trong bộ nhớ, không cầ
 | `GET /api/me/progress` | Toàn bộ tiến độ: kết quả bài thi, bài Lab đã giải, mật mã, XP, bản nháp |
 | `POST /api/me/ciphers` | Ghi nhận mật mã cuối chương đã giải |
 | `GET /api/leaderboards/entries` | Công khai: kết quả theo vòng của từng thí sinh, không có thông tin cá nhân |
+| `POST /api/outreach`, `GET /api/outreach/mine` | Thí sinh nộp và xem minh chứng lan tỏa. Chặn trùng đường dẫn, trùng ảnh (theo mã băm), tối đa 10 điểm mỗi vòng |
+| `GET /api/admin/outreach` | Hàng đợi duyệt minh chứng (Giám khảo, Điều phối); không có thông tin cá nhân |
+| `POST /api/admin/outreach/:id/review` | Giám khảo duyệt hoặc từ chối; Điều phối hủy điểm khi kiểm tra lần 2 |
 
 Token gửi ở header `Authorization: Bearer <token>`. Lỗi trả về dạng `{ "error": { "code", "message", "details" } }`.
 
