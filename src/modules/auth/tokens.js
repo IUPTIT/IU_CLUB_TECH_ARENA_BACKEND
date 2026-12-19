@@ -9,6 +9,21 @@ export function signPhoneToken(phone) {
   return jwt.sign({ typ: 'phone', phone }, config.jwtSecret, { expiresIn: '30m', issuer: ISSUER });
 }
 
+/** Vé đặt lại mật khẩu gửi qua email: 30 phút, gắn với mật khẩu hiện tại nên dùng xong là hết hiệu lực. */
+export function signResetToken(contestantId, passwordMark) {
+  return jwt.sign({ typ: 'reset', pwm: passwordMark }, config.jwtSecret, { subject: String(contestantId), expiresIn: '30m', issuer: ISSUER });
+}
+
+export function readResetToken(token) {
+  try {
+    const payload = jwt.verify(token, config.jwtSecret, { issuer: ISSUER, algorithms: ['HS256'] });
+    if (payload.typ !== 'reset') throw new Error('wrong type');
+    return payload;
+  } catch {
+    throw new HttpError(400, 'RESET_LINK_INVALID', 'Đường dẫn đặt lại mật khẩu đã hết hạn hoặc không đúng. Bạn yêu cầu gửi lại.');
+  }
+}
+
 export function signSessionToken({ contestantId, sessionId, role }) {
   return jwt.sign({ typ: 'session', sid: sessionId, role }, config.jwtSecret, {
     subject: String(contestantId),

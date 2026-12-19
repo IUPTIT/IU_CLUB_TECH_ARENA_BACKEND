@@ -1,8 +1,11 @@
 // Máy chủ thử nghiệm: chạy API với MongoDB trong bộ nhớ và vài tài khoản mẫu, để kiểm thử giao diện
 // mà không đụng tới cơ sở dữ liệu thật. Tắt là mất hết dữ liệu.
 //   npm run sandbox            (mặc định cổng 4100)
+import express from 'express';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createApp } from '../app.js';
+import { config } from '../config.js';
+import { mailbox } from '../lib/mailer.js';
 import { connectDb } from '../db.js';
 import { registerContestant } from '../modules/contestants/contestants.service.js';
 import { seedSchools } from '../modules/schools/schools.service.js';
@@ -36,7 +39,13 @@ for (const [phone, input] of contestants) {
   await registerContestant(phone, { ...base, ...input, birthDate: new Date(`${input.birthDate}T00:00:00Z`), email: `${phone}@sandbox.test` });
 }
 
-createApp().listen(port, () => {
+// Thư không gửi đi đâu: giữ trong bộ nhớ và xem ở /api/sandbox/mailbox (chỉ có ở máy chủ thử nghiệm này).
+config.emailSender = 'memory';
+const app = express();
+app.get('/sandbox/mailbox', (_req, res) => res.json({ mails: mailbox.slice(-20) }));
+app.use(createApp());
+
+app.listen(port, () => {
   console.log(`Sandbox API ở http://localhost:${port}/api (dữ liệu trong bộ nhớ)`);
   console.log(`Mật khẩu chung: ${PASSWORD}`);
   for (const [email, , role] of staff) console.log(`  ${role.padEnd(14)} ${email}`);

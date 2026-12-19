@@ -2,10 +2,12 @@ import { createApp } from './app.js';
 import { config } from './config.js';
 import { connectDb } from './db.js';
 import { assertOtpSenderUsable } from './modules/auth/otp.sender.js';
+import { assertMailerUsable } from './lib/mailer.js';
 import { assertJudgeUsable } from './modules/progress/progress.service.js';
 import { runConsentJobs } from './modules/contestants/contestants.service.js';
 
 assertOtpSenderUsable();
+assertMailerUsable();
 assertJudgeUsable();
 
 await connectDb(config.mongoUri);

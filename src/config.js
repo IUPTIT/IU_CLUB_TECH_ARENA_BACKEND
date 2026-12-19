@@ -18,6 +18,21 @@ export const config = {
   jwtSecret,
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:3000').split(',').map((s) => s.trim()),
   otpSender: process.env.OTP_SENDER ?? 'console',
+  // Zalo ZNS: mã truy cập của OA và mã mẫu tin OTP đã được Zalo duyệt.
+  zalo: {
+    accessToken: process.env.ZALO_ACCESS_TOKEN ?? '',
+    otpTemplateId: process.env.ZALO_OTP_TEMPLATE_ID ?? '',
+  },
+  emailSender: process.env.EMAIL_SENDER ?? (process.env.OTP_SENDER === 'memory' ? 'memory' : 'console'),
+  smtp: {
+    host: process.env.SMTP_HOST ?? '',
+    port: Number(process.env.SMTP_PORT ?? 587),
+    user: process.env.SMTP_USER ?? '',
+    pass: process.env.SMTP_PASS ?? '',
+  },
+  mailFrom: process.env.MAIL_FROM ?? 'RIPT Tech Arena <no-reply@localhost>',
+  // Địa chỉ trang web, dùng trong đường dẫn gửi qua thư.
+  frontendUrl: (process.env.FRONTEND_URL ?? (process.env.CORS_ORIGINS ?? 'http://localhost:3000').split(',')[0]).trim().replace(/\/$/, ''),
   // Kết quả chấm hiện do trình duyệt gửi lên; máy chấm cody.ript.vn chưa được nối.
   allowBrowserJudge: process.env.ALLOW_BROWSER_JUDGE === 'true',
 };
