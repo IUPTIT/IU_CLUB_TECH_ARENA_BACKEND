@@ -66,6 +66,24 @@ export async function requestOtp(phone, now = new Date()) {
   };
 }
 
+/**
+ * Cấp mã dùng một lần cho số không nhận được tin Zalo. Mã không gửi đi đâu: trả về cho Điều phối
+ * để chuyển cho thí sinh qua Zalo OA. Hiệu lực 15 phút.
+ */
+export async function issueManualOtp(phone, now = new Date()) {
+  const ttlSeconds = 15 * 60;
+  const code = String(randomInt(0, 10 ** OTP_RULES.digits)).padStart(OTP_RULES.digits, '0');
+  await Otp.create({
+    phone,
+    codeHash: hashCode(phone, code),
+    day: vietnamDay(now),
+    sentAt: now,
+    expiresAt: new Date(now.getTime() + ttlSeconds * 1000),
+    purgeAt: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000),
+  });
+  return { code, expiresIn: ttlSeconds };
+}
+
 export async function verifyOtp(phone, code, now = new Date()) {
   const otp = await Otp.findOne({ phone, usedAt: null }).sort({ sentAt: -1 });
   if (!otp || otp.expiresAt <= now) {

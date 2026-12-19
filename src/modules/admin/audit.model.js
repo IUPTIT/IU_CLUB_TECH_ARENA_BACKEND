@@ -23,6 +23,8 @@ export const AUDIT_ACTIONS = [
   'LOCK_PROBLEM',
   'DELETE_PROBLEM',
   'EXPORT_DATA',
+  'RESOLVE_APPEAL',
+  'MANUAL_ZALO_VERIFY',
 ];
 
 const auditSchema = new mongoose.Schema(

@@ -12,6 +12,8 @@ const roundSchema = new mongoose.Schema(
     gateLocked: { type: Boolean, default: false },
     // Gián đoạn quá 30 phút: chuyển sang đề dự phòng.
     usingBackup: { type: Boolean, default: false },
+    // Điều 4: bài lỗi do Ban Tổ chức, mọi thí sinh đã dự đêm thi được cộng tròn 6 điểm.
+    article4Bonus: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

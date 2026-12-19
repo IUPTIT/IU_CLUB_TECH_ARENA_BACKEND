@@ -3,6 +3,7 @@ import { config } from '../../config.js';
 import { HttpError } from '../../lib/errors.js';
 import { Contestant } from '../contestants/contestant.model.js';
 import { sharePointsByContestant } from '../outreach/outreach.service.js';
+import { Round } from '../rounds/round.model.js';
 import { getRound, roundStatus } from '../rounds/rounds.service.js';
 import { Cipher, Draft, Standing, Submission } from './progress.model.js';
 
@@ -175,6 +176,8 @@ export async function progressOf(contestant) {
     contestProgress,
     labAcceptedIds,
     solvedCiphers: ciphers.map((c) => c.roundNo).sort(),
+    cluesCount: cluesFrom(standings),
+    luckyDrawCode: cluesFrom(standings) >= CLUE_RULES.total ? luckyCodeOf(contestant.code) : null,
     xpPoints: xp,
     codeDrafts,
     blocklyDrafts,
@@ -217,6 +220,11 @@ export async function leaderboardEntries(now = new Date()) {
     e.lastAccept[s.roundNo] = Math.max(e.lastAccept[s.roundNo], s.penaltyMinutes - s.wrongAttempts * SUBMIT_RULES.wrongPenaltyMinutes);
   }
   const shares = await sharePointsByContestant();
+  // Điều 4: người đã dự đêm thi của vòng được cộng tròn 6 điểm, tổng điểm Code một vòng không quá 100.
+  const bonusRounds = (await Round.find({ article4Bonus: true }).select('roundNo').lean()).map((r) => r.roundNo);
+  for (const e of byContestant.values()) {
+    for (const r of bonusRounds) if (e.rounds.has(r)) e.code[r] = Math.min(100, e.code[r] + 6);
+  }
   const people = await Contestant.find({ _id: { $in: [...byContestant.keys()] }, role: 'contestant' })
     .select('code nickname province school grade companion')
     .lean();
@@ -247,6 +255,35 @@ export async function leaderboardEntries(now = new Date()) {
   boardCache.at = now.getTime();
   boardCache.entries = entries;
   return entries;
+}
+
+export const CLUE_RULES = { perRound: 5, total: 15 };
+
+/** Số mảnh manh mối: mỗi khu đã giải đúng (bài thi hoặc Lab) là một mảnh, tối đa 5 mảnh mỗi vòng. */
+function cluesFrom(standings) {
+  const zones = { 1: new Set(), 2: new Set(), 3: new Set() };
+  for (const s of standings) {
+    if (!s.accepted) continue;
+    const p = (s.mode === 'CONTEST' ? CONTEST : LAB).get(s.problemId);
+    if (p) zones[p.round].add(p.zoneId);
+  }
+  return [1, 2, 3].reduce((sum, r) => sum + Math.min(CLUE_RULES.perRound, zones[r].size), 0);
+}
+
+export const luckyCodeOf = (code) => `RIPT-LUCKY-${code.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-6)}`;
+
+/** Thí sinh đủ 15/15 mảnh manh mối, kèm mã quay số may mắn. */
+export async function luckyDrawList() {
+  const standings = await Standing.find({ accepted: true }).lean();
+  const byContestant = new Map();
+  for (const s of standings) {
+    const id = String(s.contestant);
+    if (!byContestant.has(id)) byContestant.set(id, []);
+    byContestant.get(id).push(s);
+  }
+  const ids = [...byContestant.entries()].filter(([, list]) => cluesFrom(list) >= CLUE_RULES.total).map(([id]) => id);
+  const people = await Contestant.find({ _id: { $in: ids }, role: 'contestant' }).select('code nickname province school').lean();
+  return people.map((c) => ({ luckyCode: luckyCodeOf(c.code), code: c.code, nickname: c.nickname, schoolName: c.school.name, province: c.province }));
 }
 
 export const resetBoardCache = () => {

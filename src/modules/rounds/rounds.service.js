@@ -39,6 +39,7 @@ export const toPublicRound = (round, now = new Date()) => ({
   extraMinutes: round.extraMinutes,
   gateLocked: round.gateLocked,
   usingBackup: round.usingBackup,
+  article4Bonus: Boolean(round.article4Bonus),
   status: roundStatus(round, now),
 });
 
