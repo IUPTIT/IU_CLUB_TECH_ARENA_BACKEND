@@ -110,3 +110,26 @@ Mọi thao tác quản trị đều bắt buộc gửi `reason` và được ghi
 **Sao lưu.** Máy chủ tự sao lưu 2 giờ trước giờ mở đề và 15 phút sau giờ đóng của mỗi vòng. Sao lưu tay: `npm run backup` hoặc nút trong tab Hệ thống. Khôi phục: `npm run restore -- backups/<tên tệp>`, chỉ chạy được trên cơ sở dữ liệu trống. Tệp sao lưu chứa thông tin cá nhân và mật khẩu đã băm, chưa mã hóa và chưa chuyển sang nơi lưu khác: cần tự chép ra ngoài máy chủ.
 
 **Tính lại điểm** không chấm lại bài bằng bộ test mới (việc đó cần máy chấm cody.ript.vn); nó tính lại điểm, số lần sai và thời gian phạt từ kết quả đã ghi.
+
+## Chạy bằng Docker
+
+Cần Docker Desktop đang chạy và file `.env` cạnh `docker-compose.yml` (sao chép từ `.env.example`). File `.env` chỉ được nạp lúc chạy, không đóng vào ảnh.
+
+```bash
+docker compose up -d --build     # build ảnh và chạy API ở http://localhost:4000
+docker compose logs -f api       # xem log (mã OTP in ở đây khi OTP_SENDER=console)
+docker compose ps                # trạng thái, cột STATUS phải là "healthy"
+docker compose down              # dừng; ảnh minh chứng và bản sao lưu vẫn giữ trong volume
+```
+
+- API nối tới MongoDB theo `MONGODB_URI` trong `.env` (ví dụ Atlas).
+- Cổng 4000 đang bận thì đổi cổng ngoài: `API_PORT=4010 docker compose up -d` (PowerShell: `$env:API_PORT=4010; docker compose up -d`).
+- Ảnh minh chứng và bản sao lưu nằm trong hai volume `uploads` và `backups`. `docker compose down -v` sẽ xóa cả hai.
+- Lệnh quản trị chạy trong container: `docker compose exec api node src/scripts/backup.js`, `docker compose exec api node src/scripts/create-staff.js ...`.
+- Sửa mã xong cần build lại: `docker compose up -d --build`.
+
+Không dùng Atlas thì chạy kèm MongoDB trong Docker:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local-db.yml up -d --build
+```
