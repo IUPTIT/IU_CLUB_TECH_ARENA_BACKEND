@@ -1,0 +1,28 @@
+# Chạy API bằng Docker:   docker compose up -d --build
+# Cấu hình lấy từ file .env cạnh file này (sao chép từ .env.example). File .env không được đóng vào ảnh.
+# Mặc định API nối tới MongoDB theo MONGODB_URI trong .env (ví dụ Atlas).
+# Muốn chạy kèm MongoDB trong Docker, dùng thêm file docker-compose.local-db.yml (xem README).
+name: ript-tech-arena
+
+services:
+  api:
+    build: .
+    image: ript-tech-arena-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Ba giá trị này cố định trong container, đè lên .env.
+      PORT: 4000
+      UPLOAD_DIR: /data/uploads
+      BACKUP_DIR: /data/backups
+      # Mặc định theo .env; đặt NODE_ENV=production trong .env khi chạy thật.
+      NODE_ENV: ${NODE_ENV:-development}
+    ports:
+      - "${API_PORT:-4000}:4000"
+    volumes:
+      - uploads:/data/uploads
+      - backups:/data/backups
+
+volumes:
+  uploads:
+  backups:
