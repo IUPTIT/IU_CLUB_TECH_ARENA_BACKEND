@@ -133,3 +133,21 @@ Không dùng Atlas thì chạy kèm MongoDB trong Docker:
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.local-db.yml up -d --build
 ```
+
+## Chạy demo trên Render
+
+File `render.yaml` mô tả một dịch vụ web gói miễn phí, vùng Singapore, lấy mã từ nhánh `development`.
+
+1. Render Dashboard → **New → Blueprint** → chọn repo này.
+2. Điền ba giá trị Render hỏi:
+   - `MONGODB_URI`: chuỗi kết nối Atlas. Nên đổi tên cơ sở dữ liệu ở cuối chuỗi thành `ript_tech_arena_demo` để không lẫn với dữ liệu thật.
+   - `CORS_ORIGINS` và `FRONTEND_URL`: địa chỉ trang web trên Render, không có dấu `/` ở cuối. Chưa có thì điền tạm, tạo xong frontend quay lại sửa.
+3. Trong Atlas → **Network Access**, cho phép địa chỉ của Render (hoặc `0.0.0.0/0` trong thời gian demo), nếu không máy chủ không nối được cơ sở dữ liệu.
+4. Kiểm tra: mở `https://<tên-dịch-vụ>.onrender.com/api/health`, phải thấy `"db":"connected"`.
+
+Giới hạn của gói miễn phí:
+
+- Dịch vụ ngủ sau 15 phút không có ai truy cập, lần gọi đầu sau đó mất khoảng một phút. Mở trang trước buổi demo vài phút.
+- Đĩa không lưu lâu dài: ảnh minh chứng và bản sao lưu mất mỗi lần dịch vụ khởi động lại.
+- Cổng SMTP 465 và 587 bị chặn, nên không gửi thư thật được.
+- Mã OTP in trong mục **Logs** của dịch vụ; Ban Tổ chức cũng cấp mã thay được ở trang Quản trị.

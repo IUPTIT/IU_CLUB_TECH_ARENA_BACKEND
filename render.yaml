@@ -1,0 +1,37 @@
+# Bản demo trên Render (gói miễn phí):  Dashboard > New > Blueprint > chọn repo này, nhánh development.
+# Render hỏi ba giá trị đánh dấu "sync: false" lúc tạo; xem README mục "Chạy demo trên Render".
+services:
+  - type: web
+    name: ript-tech-arena-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: development
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Bản demo chạy chế độ development: mã OTP và thư chỉ in ra log, trình duyệt tự chấm bài.
+      # Chế độ production đòi Zalo ZNS, SMTP và máy chấm thật, bản demo chưa có.
+      - key: NODE_ENV
+        value: development
+      - key: JWT_SECRET
+        generateValue: true
+      - key: OTP_SENDER
+        value: console
+      - key: EMAIL_SENDER
+        value: console
+      # Đứng sau proxy của Render: lấy địa chỉ IP thật của người dùng cho nhật ký.
+      - key: TRUST_PROXY
+        value: "1"
+      # Chuỗi kết nối MongoDB Atlas, nên trỏ tới một cơ sở dữ liệu riêng cho demo.
+      - key: MONGODB_URI
+        sync: false
+      # Địa chỉ trang web trên Render, ví dụ https://ript-tech-arena.onrender.com (không có dấu / ở cuối).
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false

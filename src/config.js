@@ -14,6 +14,8 @@ export const config = {
   env,
   isProd,
   port: Number(process.env.PORT ?? 4000),
+  // Số lớp proxy đứng trước máy chủ (Render, nginx...). Đặt 1 để nhật ký ghi đúng IP người dùng.
+  trustProxy: Number(process.env.TRUST_PROXY ?? 0),
   mongoUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/ript_tech_arena',
   jwtSecret,
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:3000').split(',').map((s) => s.trim()),

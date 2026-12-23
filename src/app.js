@@ -19,6 +19,7 @@ import { staffRouter } from './modules/staff/staff.routes.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  if (config.trustProxy > 0) app.set('trust proxy', config.trustProxy);
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigins }));
   app.use(express.json({ limit: '100kb' }));
